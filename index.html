@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Khatm Surah Tracker</title>
+<meta name="claude:search" content="A tracker for reading the whole Quran surah by surah. The reader ticks off each of the 114 surahs, and long surahs split into named sections in their own order (stories and topics such as Adam and Iblis or the People of the Cave), or 20-verse checkpoints, that can be ticked one at a time. Surahs with a sajdah verse are marked in gold. It can sort in mushaf order or by most verses, filter to read, left or sajdah surahs, and shows the percentage of verses and of surahs completed in two progress rings side by side, like a reading log or checklist.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE calm, devotional, quiet confidence
+   IDEA the index page of a mushaf, each surah ticked off in the margin, long ones marked every 20 verses
+   PICTURE 114 surah tiles with a thin fill bar; tapping a long one opens its checkpoints
+   COLOUR AND TYPE deep mushaf green band, gold accent, ivory ground; Amiri headings, Figtree UI
+   LAYOUT greeting + ring band, one controls row, dense tile grid, bottom sheet for checkpoints */
+:root{color-scheme:light dark;--bg:light-dark(#f6f1e4,#0c1f1a);--card:light-dark(#fffaf0,#12302a);--ink:light-dark(#14322b,#efe8d6);--mute:light-dark(#5d6f68,#a9b8b0);--line:light-dark(#e2d8c0,#23463d);--green:light-dark(#145a4a,#2f8f75);--gold:light-dark(#b8862b,#d9aa4f);--goldInk:light-dark(#7a5510,#f3d48a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Amiri,Georgia,serif;font-weight:700;margin:0;line-height:1.05}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:14px max(3vw,12px) 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--green);color:#fffaf0;border-radius:18px;padding:14px 18px}
+.top h1{font-size:clamp(24px,4vw,34px)}
+.top p{margin:4px 0 0;opacity:.85;font-size:14px}
+.next{margin-top:8px;font-size:14px;background:rgba(255,255,255,.12);border-radius:10px;padding:6px 10px;display:inline-block}
+.next b,.stats b{color:#f3d48a}
+.stats{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font-size:13px}
+.stats span{white-space:nowrap}
+.ringbox{position:relative;width:104px;height:104px}
+.ringbox svg{width:100%;height:100%;transform:rotate(-90deg)}
+.num{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.num strong{font-size:22px;line-height:1;color:#f3d48a}.num span{font-size:11px;opacity:.85}
+.ringbox{width:100px;height:100px}.rings{display:flex;gap:10px}
+</style>
+<section class="top">
+  <div>
+    <h1 id="greet">Assalamu alaikum</h1>
+    <p>Tap a surah to tick it off. Long surahs open their sections in order.</p>
+    <div class="next" id="next">Next: <b>Al-Fatihah</b></div>
+    <div class="stats">
+      <span>Surahs done: <b id="sDone">0</b> of 114 (<b id="sPct">0%</b>)</span>
+      <span>Verses read: <b id="vDone">0</b> of 6,236 (<b id="vPct">0%</b>)</span>
+      <span>Verses left: <b id="vLeft">6,236</b></span>
+    </div>
+  </div>
+  <div class="rings">
+  <div class="ringbox" aria-hidden="true">
+    <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="9"/><circle id="arc" cx="50" cy="50" r="44" fill="none" stroke="#e7bd62" stroke-width="9" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="276.5" style="transition:stroke-dashoffset .5s"/></svg>
+    <div class="num"><strong id="pct">0%</strong><span>verses</span></div>
+  </div>
+  <div class="ringbox" aria-hidden="true">
+    <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="9"/><circle id="arc2" cx="50" cy="50" r="44" fill="none" stroke="#9fe0c8" stroke-width="9" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="276.5" style="transition:stroke-dashoffset .5s"/></svg>
+    <div class="num"><strong id="pctS" style="color:#9fe0c8">0%</strong><span>surahs</span></div>
+  </div>
+  </div>
+</section>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.seg button{border:0;background:none;padding:8px 11px;min-height:40px;font-size:14px}
+.seg button.on{background:var(--green);color:#fffaf0}
+.bar input{flex:1 1 160px;min-height:40px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:6px 12px;font-size:16px}
+</style>
+<div class="bar">
+  <div class="seg" role="group" aria-label="Sort"><button data-sort="m" class="on">Mushaf order</button><button data-sort="v">Most verses</button></div>
+  <div class="seg" role="group" aria-label="Show"><button data-f="all" class="on">All</button><button data-f="left">Left</button><button data-f="read">Read</button><button data-f="sj">Sajdah</button></div>
+  <input id="q" type="search" placeholder="Find a surah" aria-label="Find a surah">
+</div>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:6px}
+.t{position:relative;overflow:hidden;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px;text-align:left;min-height:52px;padding:5px 8px 8px;border:1.5px solid var(--line);border-radius:11px;background:var(--card);transition:background .2s,transform .12s}
+.t:hover{border-color:var(--gold)}
+.t:active{transform:scale(.97)}
+.t .n{font-size:12px;font-weight:700;color:var(--gold);width:24px;text-align:center}
+.t .nm{font-weight:600;font-size:14px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t .v{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.t .pb{position:absolute;left:0;bottom:0;height:4px;background:var(--green);transition:width .3s}
+.t.sj{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,var(--card))}
+.sjb{display:inline-block;margin-top:2px;font-size:11px;font-weight:700;color:var(--goldInk);background:color-mix(in srgb,var(--gold) 22%,transparent);border-radius:6px;padding:1px 5px;white-space:nowrap}
+.t.on{background:var(--green);border-color:var(--green);color:#fffaf0}
+.t.on.sj{border-color:var(--gold)}
+.t.on .n,.t.on .sjb{color:#f3d48a}.t.on .v{color:rgba(255,250,240,.8)}.t.on .sjb{background:rgba(255,255,255,.14)}
+.t.on .pb{display:none}
+.t.nx{border-color:var(--gold);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 35%,transparent)}
+.empty{grid-column:1/-1;text-align:center;color:var(--mute);padding:20px}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:var(--mute);flex-wrap:wrap}
+.foot button{background:none;border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:40px;font-size:13px}
+.confirm{display:none;gap:8px;align-items:center}.confirm.show{display:flex}
+.confirm .yes{background:#a33b2b;border-color:#a33b2b;color:#fff}
+.done-msg{display:none;margin-top:12px;text-align:center;background:var(--card);border:1px solid var(--gold);border-radius:16px;padding:12px}
+.done-msg.show{display:block}.done-msg h2{color:var(--gold);font-size:26px}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.top{grid-template-columns:minmax(0,1fr)}.rings{justify-content:center}.ringbox{width:96px;height:96px}.num strong{font-size:19px}}
+</style>
+<div class="done-msg" id="doneMsg"><h2>Khatm complete — Alhamdulillah</h2><p style="margin:4px 0 0">Time for the khatm du'a.</p></div>
+<section class="grid" id="grid"></section>
+
+<div class="foot">
+  <span><span id="saved">Progress saves in this browser.</span><br>۩ Gold tiles have a sajdah verse. Al-Hajj v77 is a sajdah per Shafi'i/Hanbali; Fussilat is v38 per Hanafi (v37 per Shafi'i).</span>
+  <div style="display:flex;gap:8px;align-items:center">
+    <div class="confirm" id="confirm"><span>Clear all ticks?</span><button class="yes" id="yes">Yes, reset</button><button id="no">Cancel</button></div>
+    <button id="reset">Reset</button>
+  </div>
+</div>
+</div>
+
+<style>
+.shade{position:fixed;inset:0;background:rgba(5,15,12,.45);display:none;z-index:10}
+.shade.show{display:block}
+.sheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,105%);width:min(560px,100%);max-height:80vh;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));z-index:11;transition:transform .25s;box-shadow:0 -10px 30px rgba(0,0,0,.2)}
+.sheet.show{transform:translate(-50%,0)}
+.sh-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.sh-h h2{font-size:26px;color:var(--green)}
+.sh-h span{font-size:13px;color:var(--mute);white-space:nowrap}
+.sh-sub{margin:4px 0 10px;font-size:13px;color:var(--mute)}
+.sh-sub b{color:var(--goldInk)}
+.chunks{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px}
+.ck{min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:transparent;font-weight:600;font-size:14px;line-height:1.1}
+.chunks.wide{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}
+.chunks.wide .ck{text-align:left;padding:7px 10px}
+.ck .ct{display:block;font-size:13px;font-weight:400;margin-top:2px;line-height:1.2}
+.ck.on .ct{color:#fffaf0}
+.ck small{display:block;font-weight:400;font-size:11px;color:var(--mute)}
+.ck.sjc{border-color:var(--gold)}
+.ck.sjc small{color:var(--goldInk);font-weight:700}
+.ck.on{background:var(--green);border-color:var(--green);color:#fffaf0}
+.ck.on small{color:#f3d48a}
+.sh-a{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.sh-a button{flex:1 1 120px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:none;font-size:14px}
+.sh-a .pri{background:var(--green);border-color:var(--green);color:#fffaf0}
+</style>
+<div class="shade" id="shade"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle">
+  <div class="sh-h"><h2 id="shTitle">Surah</h2><span id="shCount"></span></div>
+  <p class="sh-sub" id="shSub">Tap each 20-verse checkpoint as you finish it.</p>
+  <div class="chunks" id="chunks"></div>
+  <div class="sh-a"><button class="pri" id="shAll">Mark whole surah read</button><button id="shClear">Clear this surah</button><button id="shClose">Close</button></div>
+</div>
+
+<script>
+{
+const S="Al-Fatihah:7|Al-Baqarah:286|Al-Imran:200|An-Nisa:176|Al-Ma'idah:120|Al-An'am:165|Al-A'raf:206|Al-Anfal:75|At-Tawbah:129|Yunus:109|Hud:123|Yusuf:111|Ar-Ra'd:43|Ibrahim:52|Al-Hijr:99|An-Nahl:128|Al-Isra:111|Al-Kahf:110|Maryam:98|Taha:135|Al-Anbiya:112|Al-Hajj:78|Al-Mu'minun:118|An-Nur:64|Al-Furqan:77|Ash-Shu'ara:227|An-Naml:93|Al-Qasas:88|Al-Ankabut:69|Ar-Rum:60|Luqman:34|As-Sajdah:30|Al-Ahzab:73|Saba:54|Fatir:45|Ya-Sin:83|As-Saffat:182|Sad:88|Az-Zumar:75|Ghafir:85|Fussilat:54|Ash-Shura:53|Az-Zukhruf:89|Ad-Dukhan:59|Al-Jathiyah:37|Al-Ahqaf:35|Muhammad:38|Al-Fath:29|Al-Hujurat:18|Qaf:45|Adh-Dhariyat:60|At-Tur:49|An-Najm:62|Al-Qamar:55|Ar-Rahman:78|Al-Waqi'ah:96|Al-Hadid:29|Al-Mujadilah:22|Al-Hashr:24|Al-Mumtahanah:13|As-Saff:14|Al-Jumu'ah:11|Al-Munafiqun:11|At-Taghabun:18|At-Talaq:12|At-Tahrim:12|Al-Mulk:30|Al-Qalam:52|Al-Haqqah:52|Al-Ma'arij:44|Nuh:28|Al-Jinn:28|Al-Muzzammil:20|Al-Muddaththir:56|Al-Qiyamah:40|Al-Insan:31|Al-Mursalat:50|An-Naba:40|An-Nazi'at:46|Abasa:42|At-Takwir:29|Al-Infitar:19|Al-Mutaffifin:36|Al-Inshiqaq:25|Al-Buruj:22|At-Tariq:17|Al-A'la:19|Al-Ghashiyah:26|Al-Fajr:30|Al-Balad:20|Ash-Shams:15|Al-Layl:21|Ad-Duha:11|Ash-Sharh:8|At-Tin:8|Al-Alaq:19|Al-Qadr:5|Al-Bayyinah:8|Az-Zalzalah:8|Al-Adiyat:11|Al-Qari'ah:11|At-Takathur:8|Al-Asr:3|Al-Humazah:9|Al-Fil:5|Quraysh:4|Al-Ma'un:7|Al-Kawthar:3|Al-Kafirun:6|An-Nasr:3|Al-Masad:5|Al-Ikhlas:4|Al-Falaq:5|An-Nas:6".split("|").map((x,i)=>{const [n,v]=x.split(":");return {i:i+1,n,v:+v}});
+const SJ={7:[206],13:[15],16:[50],17:[109],19:[58],22:[18,77],25:[60],27:[26],32:[15],38:[24],41:[38],53:[62],84:[21],96:[19]};
+const SEC={
+2:[[1,"Believers, disbelievers and hypocrites"],[21,"Worship Allah alone; the Quran's challenge"],[30,"Adam and Iblis"],[40,"Call to Bani Isra'il"],[49,"Rescue from Fir'awn; the calf; manna"],[62,"Covenant at the mount; Sabbath-breakers"],[67,"The story of the cow"],[75,"Broken covenants; Harut and Marut"],[104,"Abrogation; claims of the People of the Book"],[124,"Ibrahim, Isma'il and the Ka'bah"],[142,"Change of the qiblah"],[153,"Patience; Safa and Marwah"],[168,"Lawful food; true righteousness"],[178,"Qisas and bequests"],[183,"Fasting in Ramadan"],[189,"New moons; fighting in Allah's way"],[196,"Hajj and Umrah"],[204,"Hypocrites and true believers; trials"],[219,"Wine, gambling, orphans, marriage"],[222,"Marriage and divorce"],[243,"Those who fled death; Talut and Jalut"],[254,"Ayat al-Kursi; no compulsion in religion"],[258,"Ibrahim and the king; the ruined town; the birds"],[261,"Spending in Allah's way"],[275,"Riba"],[282,"Recording debts"],[284,"Closing du'a"]],
+3:[[1,"Revelation; clear and allegorical verses"],[18,"Islam the true religion; People of the Book"],[33,"Family of Imran; birth of Maryam"],[38,"Zakariya and Yahya"],[42,"Maryam and the birth of Isa"],[52,"Isa's disciples; the mubahala"],[64,"Call to the People of the Book; Ibrahim"],[81,"Covenant of the prophets"],[92,"The first House; Hajj"],[102,"Hold fast to the rope of Allah"],[121,"Uhud and Badr"],[130,"Riba; Paradise; repentance"],[139,"Lessons of Uhud"],[156,"The martyrs; after Uhud"],[176,"Hypocrites and People of the Book"],[190,"Signs in creation; closing du'a"]],
+4:[[1,"Creation of mankind; orphans"],[11,"Inheritance"],[15,"Indecency, repentance, whom you may marry"],[29,"Wealth, family, kindness to parents"],[43,"Tayammum; People of the Book"],[58,"Trusts; obey Allah and the Messenger"],[71,"Fighting and the hypocrites"],[92,"Accidental killing; migration; prayer in fear"],[105,"Justice; the betrayers"],[127,"Women and orphans; stand for justice"],[136,"The hypocrites"],[153,"Bani Isra'il; Isa not crucified"],[163,"Revelation to the prophets; Isa"],[176,"Kalalah inheritance"]],
+5:[[1,"Fulfil contracts; lawful food"],[6,"Wudu; justice"],[12,"Covenants of Bani Isra'il and the Christians"],[20,"Musa and the Holy Land"],[27,"The two sons of Adam"],[33,"Punishments; theft"],[44,"Tawrah, Injil and Quran as judge"],[51,"Allies; People of the Book"],[67,"Convey the message; People of the Book"],[87,"Oaths, wine, hunting in ihram"],[101,"Questions; witnesses to a bequest"],[109,"Isa's miracles; the table spread"]],
+6:[[1,"Allah the Creator; deniers warned"],[31,"The Hereafter; comfort for the Prophet"],[51,"Keys of the unseen; Allah's power"],[74,"Ibrahim searches for his Lord"],[84,"The prophets of guidance"],[95,"Signs in nature"],[118,"Slaughter in Allah's name"],[136,"Pagan customs on crops and cattle"],[151,"The ten commandments"],[154,"Musa's Book; closing"]],
+7:[[1,"The Book; Adam and Iblis"],[26,"Children of Adam addressed"],[44,"Paradise, Hell and the Heights"],[59,"Nuh"],[65,"Hud"],[73,"Salih"],[80,"Lut"],[85,"Shu'ayb; lessons of the nations"],[103,"Musa and Fir'awn"],[138,"Musa on the mount; the golden calf"],[157,"The unlettered Prophet; Bani Isra'il"],[172,"Covenant of the souls"],[187,"The Hour; closing"]],
+9:[[1,"Disavowal of the pagans"],[17,"Masjid al-Haram; striving in Allah's way"],[30,"People of the Book"],[38,"Tabuk: the call to go forth"],[60,"Zakat recipients; the hypocrites"],[90,"Bedouins and those left behind"],[107,"Masjid ad-Dirar; the believers' bargain"],[119,"Be with the truthful; closing"]],
+10:[[1,"Signs of Allah; the Hereafter"],[31,"Challenge to the deniers"],[71,"Nuh"],[75,"Musa and Fir'awn"],[94,"People of Yunus; closing"]],
+11:[[1,"The Book; patience"],[25,"Nuh"],[50,"Hud"],[61,"Salih"],[69,"Ibrahim and the angels"],[77,"Lut"],[84,"Shu'ayb"],[96,"Musa; lessons of the nations"]],
+12:[[1,"Yusuf's dream"],[7,"The brothers' plot"],[21,"In the house of Al-Aziz"],[35,"Prison; the two dreams"],[43,"The king's dream; Yusuf freed"],[58,"The brothers come to Egypt"],[69,"Binyamin kept back"],[80,"Ya'qub's grief"],[94,"Reunion; the dream fulfilled"],[102,"Closing lessons"]],
+16:[[1,"Allah's blessings in creation"],[22,"The arrogant deniers"],[41,"Emigrants; the messengers"],[65,"Signs: rain, cattle, bees"],[84,"Witnesses; justice and oaths"],[101,"Revelation; lawful food; Ibrahim"],[125,"Call with wisdom; patience"]],
+17:[[1,"The Night Journey; Bani Isra'il"],[9,"Guidance; each soul accountable"],[23,"Parents and moral commands"],[40,"Deniers; resurrection"],[61,"Adam and Iblis; Allah's favours"],[73,"Prayer times; the Quran; the soul"],[90,"Demands of the deniers; Musa; closing"]],
+18:[[1,"Introduction"],[9,"People of the Cave"],[27,"Recite the Book; patience"],[32,"The two gardens"],[45,"This world's life; Iblis"],[60,"Musa and Khidr"],[83,"Dhul-Qarnayn"],[99,"The Last Day; closing"]],
+19:[[1,"Zakariya and Yahya"],[16,"Maryam and Isa"],[41,"Ibrahim"],[51,"Musa, Isma'il, Idris"],[64,"Angels; the deniers"],[83,"The claim of a son; closing"]],
+20:[[1,"The Quran, a reminder"],[9,"Musa at the fire"],[37,"Musa's childhood recalled"],[56,"Musa and the magicians"],[77,"Exodus; the golden calf"],[99,"The Day of Judgement"],[115,"Adam and Iblis"],[128,"Lessons; closing"]],
+21:[[1,"Heedless people; prophets mocked"],[30,"Signs of creation"],[51,"Ibrahim and the idols"],[74,"Lut, Nuh, Dawud, Sulayman"],[83,"Ayyub, Yunus, Zakariya, Maryam"],[92,"One ummah; the Last Day"]],
+23:[[1,"Qualities of the believers; creation of man"],[23,"Nuh and later messengers"],[51,"One religion; the heedless"],[78,"Signs; resurrection"],[93,"The Hour; closing"]],
+26:[[1,"Introduction"],[10,"Musa sent to Fir'awn"],[52,"Exodus; the sea parted"],[69,"Ibrahim"],[105,"Nuh"],[123,"Hud"],[141,"Salih"],[160,"Lut"],[176,"Shu'ayb"],[192,"The Quran; the poets"]],
+27:[[1,"Introduction"],[7,"Musa"],[15,"Sulayman, the ant, the hoopoe"],[29,"Bilqis, Queen of Sheba"],[45,"Salih"],[54,"Lut"],[59,"Allah's signs"],[76,"The Quran; the Beast; the trumpet"]],
+28:[[1,"Fir'awn's tyranny; baby Musa"],[14,"Musa kills a man and flees"],[22,"Musa in Madyan"],[29,"Musa's call at the fire"],[43,"Lessons; People of the Book"],[57,"Makkans' excuses; the Day of Judgement"],[76,"Qarun"],[85,"Closing"]],
+37:[[1,"The angels; resurrection"],[40,"People of Paradise and Hell"],[75,"Nuh"],[83,"Ibrahim and the sacrifice"],[114,"Musa and Harun"],[123,"Ilyas"],[133,"Lut"],[139,"Yunus"],[149,"Claims about the angels; closing"]]};
+const STEP=20,TOTAL=6236,KEY="khatmSurah.v3",V2KEY="khatmSurah.v2",OLDKEY="khatmSurah.v1";
+const CH={};for(const s of S){const r=[];if(SEC[s.i]){const a=SEC[s.i];for(let k=0;k<a.length;k++)r.push([a[k][0],k+1<a.length?a[k+1][0]-1:s.v,a[k][1]])}else for(let x=1;x<=s.v;x+=STEP)r.push([x,Math.min(x+STEP-1,s.v),""]);CH[s.i]=r}
+const nch=s=>CH[s.i].length;
+const range=(s,c)=>CH[s.i][c];
+let P={},sort="m",filt="all",docRef=null,t=null,open=null;
+const $=id=>document.getElementById(id);
+const nf=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,",");
+const get=s=>new Set(P[s.i]||[]);
+const isDone=s=>(P[s.i]||[]).length===nch(s);
+const vRead=s=>(P[s.i]||[]).reduce((a,c)=>{const [x,y]=range(s,c);return a+y-x+1},0);
+const setAll=(s,on)=>{if(on)P[s.i]=[...Array(nch(s)).keys()];else delete P[s.i]};
+
+function render(){
+  const q=$("q").value.trim().toLowerCase().replace(/[-' ]/g,"");
+  let list=S.slice();
+  if(sort==="v")list.sort((a,b)=>b.v-a.v||a.i-b.i);
+  list=list.filter(s=>(filt==="all"||(filt==="sj"?!!SJ[s.i]:(filt==="read")===isDone(s)))&&(!q||s.n.toLowerCase().replace(/[-' ]/g,"").includes(q)||String(s.i)===q));
+  const nx=S.find(s=>!isDone(s));
+  $("grid").innerHTML=list.length?list.map(s=>{
+    const d=isDone(s),r=vRead(s),sj=SJ[s.i];
+    const sub=d?`${s.v} verses ✓`:r?`${r}/${s.v} verses`:`${s.v} verses`;
+    return `<button class="t${d?" on":""}${nx&&nx.i===s.i?" nx":""}${sj?" sj":""}" data-i="${s.i}" aria-pressed="${d}"><span class="n">${s.i}</span><span class="nm">${s.n}<span class="v">${sub}${nch(s)>1?" · "+nch(s)+(SEC[s.i]?" sections":" parts"):""}</span>${sj?`<span class="sjb">۩ Sajdah v${sj.join(", ")}</span>`:""}</span><span class="pb" style="width:${(r/s.v*100).toFixed(1)}%"></span></button>`}).join(""):`<div class="empty">No surahs here.</div>`;
+  const vd=S.reduce((a,s)=>a+vRead(s),0),sd=S.filter(isDone).length;
+  $("sDone").textContent=sd;
+  $("vDone").textContent=nf(vd);
+  $("vLeft").textContent=nf(TOTAL-vd);
+  $("pct").textContent=Math.floor(vd/TOTAL*100)+"%";
+  $("arc").style.strokeDashoffset=(276.5*(1-vd/TOTAL)).toFixed(1);
+  $("arc2").style.strokeDashoffset=(276.5*(1-sd/114)).toFixed(1);
+  const sp=Math.floor(sd/114*100)+"%";$("sPct").textContent=sp;$("pctS").textContent=sp;
+  $("vPct").textContent=Math.floor(vd/TOTAL*100)+"%";
+  const nb=$("next");nb.textContent="";
+  if(nx){
+    const have=get(nx),c=[...Array(nch(nx)).keys()].find(k=>!have.has(k)),[a,b]=range(nx,c);
+    nb.append("Next: ");const bb=document.createElement("b");bb.textContent=nx.i+". "+nx.n;nb.append(bb);
+    nb.append(nch(nx)>1?" · verses "+a+"–"+b+(CH[nx.i][c][2]?" · "+CH[nx.i][c][2]:""):" · "+nx.v+" verses");
+    const sj=(SJ[nx.i]||[]).filter(v=>v>=a&&v<=b);if(sj.length)nb.append(" · ۩ sajdah at v"+sj.join(", "));
+  }else nb.textContent="All 114 surahs read. Alhamdulillah.";
+  $("doneMsg").classList.toggle("show",sd===114);
+  if(open)renderSheet();
+}
+
+function renderSheet(){
+  const s=open,have=get(s);
+  $("shTitle").textContent=s.i+". "+s.n;
+  $("shCount").textContent=vRead(s)+" / "+s.v+" verses";
+  const sj=SJ[s.i];
+  $("chunks").classList.toggle("wide",!!SEC[s.i]);
+  $("shSub").innerHTML=(SEC[s.i]?"Sections in the surah's own order. Tap each one as you finish it.":"Tap each 20-verse checkpoint as you finish it.")+(sj?` <b>۩ Sajdah at verse ${sj.join(" and ")}.</b>`:"");
+  $("chunks").innerHTML=[...Array(nch(s)).keys()].map(c=>{const [a,b,ttl]=range(s,c),hit=(sj||[]).filter(v=>v>=a&&v<=b);return `<button class="ck${have.has(c)?" on":""}${hit.length?" sjc":""}" data-c="${c}" aria-pressed="${have.has(c)}">${a}–${b}${ttl?`<span class="ct">${ttl}</span>`:""}<small>${hit.length?"۩ sajdah v"+hit.join(", "):have.has(c)?"read ✓":(b-a+1)+" verses"}</small></button>`}).join("");
+  $("shAll").textContent=isDone(s)?"Surah complete ✓":"Mark whole surah read";
+}
+function openSheet(s){open=s;renderSheet();$("shade").classList.add("show");$("sheet").classList.add("show");setTimeout(()=>{const f=$("chunks").querySelector(".ck:not(.on)")||$("shClose");f.focus()},60)}
+function closeSheet(){const i=open&&open.i;open=null;$("shade").classList.remove("show");$("sheet").classList.remove("show");const b=i&&document.querySelector(`.t[data-i="${i}"]`);if(b)b.focus()}
+
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}
+  if(docRef){clearTimeout(t);t=setTimeout(()=>{docRef.set({sec:P,updated:Date.now()}).then(()=>{$("saved").textContent="Saved to your account."}).catch(()=>{$("saved").textContent="Saved on this device only."})},600)}
+}
+function cleanP(o){const out={};if(o&&typeof o==="object")for(const s of S){const a=o[s.i];if(Array.isArray(a)){const k=[...new Set(a.filter(c=>Number.isInteger(c)&&c>=0&&c<nch(s)))].sort((x,y)=>x-y);if(k.length)out[s.i]=k}}return out}
+function fromV2(o){const out={};if(o&&typeof o==="object")for(const s of S){const a=o[s.i];if(!Array.isArray(a))continue;const vs=new Set();for(const c of a){if(!Number.isInteger(c)||c<0||c*STEP>=s.v)continue;for(let x=c*STEP+1;x<=Math.min((c+1)*STEP,s.v);x++)vs.add(x)}const k=[];CH[s.i].forEach(([a1,b1],i)=>{let ok=true;for(let x=a1;x<=b1;x++)if(!vs.has(x)){ok=false;break}if(ok)k.push(i)});if(k.length)out[s.i]=k}return out}
+function fromOld(arr){const o={};if(Array.isArray(arr))for(const n of arr){const s=S[n-1];if(s)o[s.i]=[...Array(nch(s)).keys()]}return o}
+
+const SEED={"1":[0],"100":[0],"101":[0],"102":[0],"103":[0],"104":[0],"105":[0],"106":[0],"107":[0],"108":[0],"109":[0],"110":[0],"111":[0],"112":[0],"113":[0],"114":[0],"2":[0,1,2,3,4,5,6,7,8,9],"36":[0,1,2,3,4],"49":[0],"60":[0],"61":[0],"62":[0],"63":[0],"64":[0],"65":[0],"66":[0],"67":[0,1],"75":[0,1],"78":[0,1],"79":[0,1,2],"80":[0,1,2],"81":[0,1],"82":[0],"83":[0,1],"84":[0,1],"85":[0,1],"86":[0],"87":[0],"88":[0,1],"89":[0,1],"90":[0],"91":[0],"92":[0,1],"93":[0],"94":[0],"95":[0],"96":[0],"97":[0],"98":[0],"99":[0]};
+P=cleanP(SEED);
+try{const v3=localStorage.getItem(KEY);if(v3)P=cleanP(JSON.parse(v3));else{const v2=localStorage.getItem(V2KEY);if(v2)P=fromV2(JSON.parse(v2));else{const v1=localStorage.getItem(OLDKEY);if(v1)P=fromOld(JSON.parse(v1))}}}catch(e){}
+const hr=new Date().getHours();
+$("greet").textContent=(hr<12?"Good morning":hr<17?"Good afternoon":"Good evening")+" — Assalamu alaikum";
+render();
+
+$("grid").addEventListener("click",e=>{const b=e.target.closest(".t");if(!b)return;const s=S[+b.dataset.i-1];if(nch(s)>1){openSheet(s);return}setAll(s,!isDone(s));render();save()});
+$("chunks").addEventListener("click",e=>{const b=e.target.closest(".ck");if(!b||!open)return;const c=+b.dataset.c,h=get(open);h.has(c)?h.delete(c):h.add(c);if(h.size)P[open.i]=[...h].sort((x,y)=>x-y);else delete P[open.i];render();save()});
+$("shAll").addEventListener("click",()=>{if(!open)return;setAll(open,true);render();save()});
+$("shClear").addEventListener("click",()=>{if(!open)return;setAll(open,false);render();save()});
+$("shClose").addEventListener("click",closeSheet);
+$("shade").addEventListener("click",closeSheet);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&open)closeSheet()});
+document.querySelectorAll("[data-sort]").forEach(b=>b.addEventListener("click",()=>{sort=b.dataset.sort;document.querySelectorAll("[data-sort]").forEach(x=>x.classList.toggle("on",x===b));render()}));
+document.querySelectorAll("[data-f]").forEach(b=>b.addEventListener("click",()=>{filt=b.dataset.f;document.querySelectorAll("[data-f]").forEach(x=>x.classList.toggle("on",x===b));render()}));
+$("q").addEventListener("input",render);
+$("reset").addEventListener("click",()=>{$("confirm").classList.add("show");$("reset").style.display="none"});
+$("no").addEventListener("click",()=>{$("confirm").classList.remove("show");$("reset").style.display=""});
+$("yes").addEventListener("click",()=>{P={};render();save();$("no").click()});
+
+(async()=>{
+  try{
+    if(!window.claude||!claude.use)return;
+    const [d,u]=await Promise.all([claude.use("db"),claude.use("user")]);
+    if(!d||!u)return;
+    const id=await u.id();if(!id)return;
+    docRef=d.collection("data/users/"+id).doc("khatm-surahs");
+    const snap=await docRef.get();
+    const v=snap&&(typeof snap.data==="function"?snap.data():snap);
+    if(v&&v.sec&&typeof v.sec==="object"){P=cleanP(v.sec);render();try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}}
+    else if(v&&v.parts&&typeof v.parts==="object"){P=fromV2(v.parts);render();save()}
+    else if(v&&Array.isArray(v.done)){P=fromOld(v.done);render();save()}
+    else if(Object.keys(P).length)save();
+    $("saved").textContent="Progress syncs to your account (phone and computer).";
+  }catch(e){$("saved").textContent="Progress saves on this device."}
+})();
+}
+</script>
+</body>
+</html>
