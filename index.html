@@ -45,7 +45,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 <section class="top">
   <div>
     <h1 id="greet">Assalamu alaikum</h1>
-    <p>Tap a surah to tick it off. Long surahs open their sections in order.</p>
+    <p>Tap a surah to tick it off. Surahs with several stories open their sections in order.</p>
     <div class="next" id="next">Next: <b>Al-Fatihah</b></div>
     <div class="stats">
       <span>Surahs done: <b id="sDone">0</b> of 114 (<b id="sPct">0%</b>)</span>
@@ -173,8 +173,77 @@ const SEC={
 26:[[1,"Introduction"],[10,"Musa sent to Fir'awn"],[52,"Exodus; the sea parted"],[69,"Ibrahim"],[105,"Nuh"],[123,"Hud"],[141,"Salih"],[160,"Lut"],[176,"Shu'ayb"],[192,"The Quran; the poets"]],
 27:[[1,"Introduction"],[7,"Musa"],[15,"Sulayman, the ant, the hoopoe"],[29,"Bilqis, Queen of Sheba"],[45,"Salih"],[54,"Lut"],[59,"Allah's signs"],[76,"The Quran; the Beast; the trumpet"]],
 28:[[1,"Fir'awn's tyranny; baby Musa"],[14,"Musa kills a man and flees"],[22,"Musa in Madyan"],[29,"Musa's call at the fire"],[43,"Lessons; People of the Book"],[57,"Makkans' excuses; the Day of Judgement"],[76,"Qarun"],[85,"Closing"]],
-37:[[1,"The angels; resurrection"],[40,"People of Paradise and Hell"],[75,"Nuh"],[83,"Ibrahim and the sacrifice"],[114,"Musa and Harun"],[123,"Ilyas"],[133,"Lut"],[139,"Yunus"],[149,"Claims about the angels; closing"]]};
-const STEP=20,TOTAL=6236,KEY="khatmSurah.v3",V2KEY="khatmSurah.v2",OLDKEY="khatmSurah.v1";
+37:[[1,"The angels; resurrection"],[40,"People of Paradise and Hell"],[75,"Nuh"],[83,"Ibrahim and the sacrifice"],[114,"Musa and Harun"],[123,"Ilyas"],[133,"Lut"],[139,"Yunus"],[149,"Claims about the angels; closing"]],
+8:[[1,"Spoils of war; the Battle of Badr"],[20,"Obey Allah and the Messenger"],[41,"Sharing the spoils; Badr recalled"],[55,"Treaties; preparing for war"],[67,"Captives; emigrants and helpers"]],
+13:[[1,"Signs in creation"],[19,"The wise and the deniers"],[30,"Messengers mocked; closing"]],
+14:[[1,"The Book; Musa"],[9,"Messengers and their nations"],[22,"Shaytan's speech; the good word"],[35,"Ibrahim's du'a"],[42,"The Day of Judgement"]],
+15:[[1,"The Quran protected; deniers"],[26,"Adam and Iblis"],[49,"Ibrahim's guests; Lut"],[78,"People of the Wood and of Hijr"],[87,"The seven oft-repeated; closing"]],
+22:[[1,"Quake of the Hour; stages of creation"],[25,"The Ka'bah and Hajj"],[38,"Permission to fight"],[49,"Shaytan's whispers; the Quran"],[58,"Emigrants; Allah's signs"],[67,"Rites for every nation; closing"]],
+24:[[1,"Zina and false accusation"],[11,"The slander against Aishah"],[27,"Entering homes; modesty"],[35,"Ayat an-Nur: Allah's light"],[47,"Hypocrites; obedience; promise of succession"],[58,"Asking permission; family etiquette"]],
+25:[[1,"The Criterion; deniers' objections"],[35,"Musa, Nuh, 'Ad, Thamud"],[45,"Signs in creation"],[63,"Servants of the Most Merciful"]],
+29:[[1,"Faith is tested"],[14,"Nuh, Ibrahim, Lut"],[36,"Shu'ayb, 'Ad, Thamud, Qarun; the spider's house"],[45,"Prayer; People of the Book"],[56,"Migration; closing"]],
+30:[[1,"The Romans defeated"],[11,"Creation and resurrection"],[20,"Among His signs"],[28,"The natural faith (fitrah)"],[41,"Corruption on land and sea; closing"]],
+31:[[1,"Guidance and idle talk"],[12,"Luqman's advice to his son"],[20,"Allah's favours; closing"]],
+32:[[1,"Creation of the heavens and man"],[10,"Resurrection; believers and transgressors"],[23,"Musa; closing"]],
+33:[[1,"Adopted sons; the Prophet's position"],[9,"Battle of the Trench"],[28,"The Prophet's wives"],[36,"Zayd and Zaynab"],[49,"Marriage rulings"],[53,"Etiquette with the Prophet; salah on him"],[59,"Hijab; the Trust"]],
+34:[[1,"Allah's knowledge; deniers"],[10,"Dawud and Sulayman"],[15,"The people of Saba"],[22,"Arguments with the deniers"],[34,"Wealth and the Day of Judgement"]],
+35:[[1,"Allah the Creator"],[15,"Mankind needs Allah"],[27,"Colours of creation; heirs of the Book"],[36,"Fate of the disbelievers; closing"]],
+36:[[1,"The Messenger and the deniers"],[13,"People of the town"],[33,"Signs: earth, night, sun, ships"],[51,"The trumpet; Paradise and Hell"],[69,"Allah's power to resurrect"]],
+38:[[1,"Arrogance of the deniers"],[17,"Dawud and the two disputants"],[30,"Sulayman"],[41,"Ayyub and other prophets"],[49,"Paradise and Hell"],[65,"Adam and Iblis; closing"]],
+39:[[1,"Pure devotion"],[22,"The Quran; the deniers"],[42,"Souls in sleep; do not despair of mercy"],[60,"The Day: groups to Hell and Paradise"]],
+40:[[1,"Allah forgives; the angels' du'a"],[21,"Musa and Fir'awn"],[28,"The believer from Fir'awn's family"],[51,"Help for the messengers; call upon Me"],[69,"The deniers; closing"]],
+41:[[1,"The Quran; the deniers"],[9,"Creation; 'Ad and Thamud"],[19,"Skins bear witness"],[30,"Angels descend; repel evil with good"],[37,"Signs; the Quran"]],
+42:[[1,"Revelation"],[13,"One religion for all prophets"],[27,"Signs; qualities of believers; shura"],[44,"Wrongdoers; how revelation comes"]],
+43:[[1,"The Quran; pagan claims"],[26,"Ibrahim; worldly wealth"],[36,"Companions of Shaytan"],[46,"Musa and Fir'awn"],[57,"Isa"],[66,"The Hour; Paradise and Hell"]],
+44:[[1,"The blessed night; the smoke"],[17,"Fir'awn's people"],[34,"Resurrection denied"],[43,"Tree of Zaqqum; the righteous"]],
+45:[[1,"Signs of Allah"],[16,"Bani Isra'il; the Shari'ah"],[24,"Deniers; the kneeling nations"]],
+46:[[1,"The deniers answered"],[15,"Kindness to parents"],[21,"Hud and 'Ad"],[29,"The jinn listen"]],
+47:[[1,"Believers and disbelievers; fighting"],[16,"The hypocrites"],[33,"Obedience; spending"]],
+48:[[1,"The clear victory"],[11,"Bedouins left behind"],[18,"Pledge under the tree"],[27,"Vision fulfilled; the Companions described"]],
+49:[[1,"Etiquette with the Prophet"],[6,"Verify news; make peace"],[11,"Mocking, suspicion, backbiting"],[14,"True faith"]],
+50:[[1,"Resurrection denied"],[16,"Recording angels; death and judgement"],[36,"Lessons; closing"]],
+51:[[1,"Oaths; the Day of Judgement"],[24,"Ibrahim's guests"],[38,"Musa, 'Ad, Thamud, Nuh"],[47,"Signs; purpose of creation"]],
+52:[[1,"Punishment of the deniers"],[17,"The righteous in Paradise"],[29,"Challenge to the deniers"]],
+53:[[1,"The Mi'raj vision"],[19,"Al-Lat and Al-Uzza"],[33,"Each soul's own effort"]],
+54:[[1,"The moon split"],[9,"Nuh"],[18,"'Ad"],[23,"Thamud"],[33,"Lut"],[41,"Fir'awn; closing"]],
+55:[[1,"Blessings of creation"],[31,"The reckoning; Hell"],[46,"Two gardens"],[62,"Two more gardens"]],
+56:[[1,"The Event; three groups"],[11,"The foremost"],[27,"People of the right"],[41,"People of the left"],[57,"Proofs of Allah's power"],[75,"The Quran; at death"]],
+57:[[1,"Allah's attributes; spending"],[12,"Light of the believers"],[20,"Life's play; iron; monasticism"]],
+58:[[1,"The woman who disputed; zihar"],[7,"Secret talks; etiquette in gatherings"],[14,"Party of Shaytan, party of Allah"]],
+59:[[1,"Banu Nadir exiled"],[11,"The hypocrites"],[18,"Taqwa; Allah's names"]],
+60:[[1,"Do not befriend enemies; Ibrahim's example"],[10,"Believing women emigrants; their pledge"]],
+61:[[1,"Do what you say; Musa and Isa"],[10,"The profitable trade; helpers of Allah"]],
+62:[[1,"The unlettered Messenger"],[9,"Jumu'ah prayer"]],
+63:[[1,"The hypocrites"],[9,"Spend before death comes"]],
+64:[[1,"Creation; the Day of loss"],[11,"Trials of wealth and children"]],
+65:[[1,"Divorce rulings"],[8,"Nations destroyed; seven heavens"]],
+66:[[1,"The Prophet's household"],[6,"Protect your families; sincere repentance"],[10,"Examples of women"]],
+67:[[1,"Flawless creation; keepers of Hell"],[12,"Allah's knowledge and power"]],
+68:[[1,"The Prophet's character"],[17,"Owners of the garden"],[34,"The deniers; Yunus"]],
+69:[[1,"Destroyed nations"],[13,"The Day; records in right and left hand"],[38,"Truth of the Quran"]],
+70:[[1,"The Day of ascent"],[19,"Man is impatient; qualities of worshippers"],[36,"The deniers"]],
+71:[[1,"Nuh's call"],[21,"Nuh's complaint and du'a"]],
+72:[[1,"The jinn hear the Quran"],[20,"The Messenger's mission"]],
+73:[[1,"Night prayer"],[20,"Night prayer made easier"]],
+74:[[1,"Arise and warn"],[11,"The arrogant denier"],[32,"Saqar; the deniers"]],
+75:[[1,"The Day of Resurrection"],[16,"Revelation; faces on that Day"],[26,"Death; creation of man"]],
+76:[[1,"Creation of man"],[5,"Reward of the righteous"],[23,"Patience; closing"]],
+77:[[1,"Oaths; the Day of Sorting"],[29,"Hell and the righteous"]],
+78:[[1,"The great news; signs"],[17,"Day of Sorting; Hell"],[31,"Paradise"]],
+79:[[1,"The angels; the Day"],[15,"Musa and Fir'awn"],[27,"Creation; the Hour"]],
+80:[[1,"The blind man"],[17,"Man's ingratitude; food"],[33,"The Deafening Blast"]],
+81:[[1,"Signs of the Day"],[15,"The noble messenger"]],
+83:[[1,"Cheating in measure"],[18,"The righteous; believers mocked"]],
+84:[[1,"Sky split; the records"],[16,"Oaths; the deniers"]],
+85:[[1,"People of the ditch"],[12,"Allah's power; Fir'awn and Thamud"]],
+88:[[1,"The Overwhelming; faces"],[17,"Signs: camel, sky, mountains"]],
+89:[[1,"'Ad, Thamud, Fir'awn"],[15,"Man's tests; the content soul"]],
+90:[[1,"Man's struggle"],[11,"The steep path"]],
+91:[[1,"Oaths; the soul"],[11,"Thamud and the she-camel"]],
+92:[[1,"Two paths"],[12,"Guidance; the Fire and the pious"]],
+96:[[1,"The first revelation"],[6,"The transgressor"]]};
+const STEP=20,TOTAL=6236,KEY="khatmSurah.v4",V3KEY="khatmSurah.v3",V2KEY="khatmSurah.v2",OLDKEY="khatmSurah.v1";
+const OLD21=new Set([2,3,4,5,6,7,9,10,11,12,16,17,18,19,20,21,23,26,27,28,37]);
 const CH={};for(const s of S){const r=[];if(SEC[s.i]){const a=SEC[s.i];for(let k=0;k<a.length;k++)r.push([a[k][0],k+1<a.length?a[k+1][0]-1:s.v,a[k][1]])}else for(let x=1;x<=s.v;x+=STEP)r.push([x,Math.min(x+STEP-1,s.v),""]);CH[s.i]=r}
 const nch=s=>CH[s.i].length;
 const range=(s,c)=>CH[s.i][c];
@@ -231,15 +300,17 @@ function closeSheet(){const i=open&&open.i;open=null;$("shade").classList.remove
 
 function save(){
   try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}
-  if(docRef){clearTimeout(t);t=setTimeout(()=>{docRef.set({sec:P,updated:Date.now()}).then(()=>{$("saved").textContent="Saved to your account."}).catch(()=>{$("saved").textContent="Saved on this device only."})},600)}
+  if(docRef){clearTimeout(t);t=setTimeout(()=>{docRef.set({s4:P,updated:Date.now()}).then(()=>{$("saved").textContent="Saved to your account."}).catch(()=>{$("saved").textContent="Saved on this device only."})},600)}
 }
 function cleanP(o){const out={};if(o&&typeof o==="object")for(const s of S){const a=o[s.i];if(Array.isArray(a)){const k=[...new Set(a.filter(c=>Number.isInteger(c)&&c>=0&&c<nch(s)))].sort((x,y)=>x-y);if(k.length)out[s.i]=k}}return out}
-function fromV2(o){const out={};if(o&&typeof o==="object")for(const s of S){const a=o[s.i];if(!Array.isArray(a))continue;const vs=new Set();for(const c of a){if(!Number.isInteger(c)||c<0||c*STEP>=s.v)continue;for(let x=c*STEP+1;x<=Math.min((c+1)*STEP,s.v);x++)vs.add(x)}const k=[];CH[s.i].forEach(([a1,b1],i)=>{let ok=true;for(let x=a1;x<=b1;x++)if(!vs.has(x)){ok=false;break}if(ok)k.push(i)});if(k.length)out[s.i]=k}return out}
+const step20=s=>{const r=[];for(let x=1;x<=s.v;x+=STEP)r.push([x,Math.min(x+STEP-1,s.v)]);return r};
+function fromV3(o){return conv(o,s=>OLD21.has(s.i)?CH[s.i]:step20(s))}
+function fromV2(o){return conv(o,step20)}
+function conv(o,oldR){const out={};if(o&&typeof o==="object")for(const s of S){const a=o[s.i];if(!Array.isArray(a))continue;const R0=oldR(s),vs=new Set();for(const c of a){if(!Number.isInteger(c)||!R0[c])continue;for(let x=R0[c][0];x<=R0[c][1];x++)vs.add(x)}const k=[];CH[s.i].forEach(([a1,b1],i)=>{let ok=true;for(let x=a1;x<=b1;x++)if(!vs.has(x)){ok=false;break}if(ok)k.push(i)});if(k.length)out[s.i]=k}return out}
 function fromOld(arr){const o={};if(Array.isArray(arr))for(const n of arr){const s=S[n-1];if(s)o[s.i]=[...Array(nch(s)).keys()]}return o}
 
-const SEED={"1":[0],"100":[0],"101":[0],"102":[0],"103":[0],"104":[0],"105":[0],"106":[0],"107":[0],"108":[0],"109":[0],"110":[0],"111":[0],"112":[0],"113":[0],"114":[0],"2":[0,1,2,3,4,5,6,7,8,9],"36":[0,1,2,3,4],"49":[0],"60":[0],"61":[0],"62":[0],"63":[0],"64":[0],"65":[0],"66":[0],"67":[0,1],"75":[0,1],"78":[0,1],"79":[0,1,2],"80":[0,1,2],"81":[0,1],"82":[0],"83":[0,1],"84":[0,1],"85":[0,1],"86":[0],"87":[0],"88":[0,1],"89":[0,1],"90":[0],"91":[0],"92":[0,1],"93":[0],"94":[0],"95":[0],"96":[0],"97":[0],"98":[0],"99":[0]};
-P=cleanP(SEED);
-try{const v3=localStorage.getItem(KEY);if(v3)P=cleanP(JSON.parse(v3));else{const v2=localStorage.getItem(V2KEY);if(v2)P=fromV2(JSON.parse(v2));else{const v1=localStorage.getItem(OLDKEY);if(v1)P=fromOld(JSON.parse(v1))}}}catch(e){}
+P=fromV3({"1":[0],"100":[0],"101":[0],"102":[0],"103":[0],"104":[0],"105":[0],"106":[0],"107":[0],"108":[0],"109":[0],"110":[0],"111":[0],"112":[0],"113":[0],"114":[0],"2":[0,1,2,3,4,5,6,7,8,9],"36":[0,1,2,3,4],"49":[0],"60":[0],"61":[0],"62":[0],"63":[0],"64":[0],"65":[0],"66":[0],"67":[0,1],"75":[0,1],"78":[0,1],"79":[0,1,2],"80":[0,1,2],"81":[0,1],"82":[0],"83":[0,1],"84":[0,1],"85":[0,1],"86":[0],"87":[0],"88":[0,1],"89":[0,1],"90":[0],"91":[0],"92":[0,1],"93":[0],"94":[0],"95":[0],"96":[0],"97":[0],"98":[0],"99":[0]});
+try{const v4=localStorage.getItem(KEY);if(v4)P=cleanP(JSON.parse(v4));else{const v3=localStorage.getItem(V3KEY);if(v3)P=fromV3(JSON.parse(v3));else{const v2=localStorage.getItem(V2KEY);if(v2)P=fromV2(JSON.parse(v2));else{const v1=localStorage.getItem(OLDKEY);if(v1)P=fromOld(JSON.parse(v1))}}}}catch(e){}
 const hr=new Date().getHours();
 $("greet").textContent=(hr<12?"Good morning":hr<17?"Good afternoon":"Good evening")+" — Assalamu alaikum";
 render();
@@ -267,7 +338,8 @@ $("yes").addEventListener("click",()=>{P={};render();save();$("no").click()});
     docRef=d.collection("data/users/"+id).doc("khatm-surahs");
     const snap=await docRef.get();
     const v=snap&&(typeof snap.data==="function"?snap.data():snap);
-    if(v&&v.sec&&typeof v.sec==="object"){P=cleanP(v.sec);render();try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}}
+    if(v&&v.s4&&typeof v.s4==="object"){P=cleanP(v.s4);render();try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}}
+    else if(v&&v.sec&&typeof v.sec==="object"){P=fromV3(v.sec);render();save()}
     else if(v&&v.parts&&typeof v.parts==="object"){P=fromV2(v.parts);render();save()}
     else if(v&&Array.isArray(v.done)){P=fromOld(v.done);render();save()}
     else if(Object.keys(P).length)save();
