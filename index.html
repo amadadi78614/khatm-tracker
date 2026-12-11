@@ -364,8 +364,8 @@ function firstUnread(s){const h=get(s);return [...Array(nch(s)).keys()].find(k=>
 async function openReader(s,c){
   rs=s;$("rd").hidden=false;document.documentElement.style.overflow="hidden";setFs(FS);setEn(SHOWEN);
   if(HIST&&!histPushed){try{history.pushState({rd:1},"");histPushed=true}catch(e){}}
+  $("rdBody").innerHTML='<p class="rd-msg">Loading the surah…</p>';$("rdScroll").scrollTop=0;
   $("rdTitle").textContent=s.i+". "+s.n;renderReaderMeta();
-  $("rdBody").innerHTML='<p class="rd-msg">Loading the surah…</p>';
   $("rdBack").focus();
   try{
     const [q,qe]=await Promise.all([loadQ(),loadTr(s,TR)]);
@@ -398,8 +398,8 @@ function renderReaderMeta(){
   $("rdSub").textContent=vRead(s)+" / "+s.v+" verses read"+(SEC[s.i]?" · "+nch(s)+" sections":"");
   $("rdCount").textContent=h.size+" of "+nch(s)+(nch(s)>1?" sections":" section")+" read";
   $("rdAll").textContent=isDone(s)?"Surah complete ✓":"Mark whole surah read";
-  document.querySelectorAll("#rdBody .sec").forEach(el=>{const c=+el.dataset.c,on=h.has(c);el.classList.toggle("on",on);el.querySelector(".chip").textContent=on?"Read ✓":""});
-  document.querySelectorAll("#rdBody .secend").forEach(el=>{const c=+el.dataset.c,on=h.has(c),[a,b]=range(s,c);el.classList.toggle("on",on);const bt=el.querySelector("button");bt.textContent=on?"Read ✓ (tap to undo)":"Mark verses "+a+"–"+b+" read";bt.setAttribute("aria-pressed",on)});
+  document.querySelectorAll("#rdBody .sec").forEach(el=>{const c=+el.dataset.c,on=h.has(c),ch=el.querySelector(".chip");el.classList.toggle("on",on);if(ch)ch.textContent=on?"Read ✓":""});
+  document.querySelectorAll("#rdBody .secend").forEach(el=>{const c=+el.dataset.c;if(!CH[s.i][c])return;const on=h.has(c),[a,b]=range(s,c);el.classList.toggle("on",on);const bt=el.querySelector("button");bt.textContent=on?"Read ✓ (tap to undo)":"Mark verses "+a+"–"+b+" read";bt.setAttribute("aria-pressed",on)});
 }
 function closeReader(fromPop){
   if(!rs)return;const i=rs.i;rs=null;$("rd").hidden=true;document.documentElement.style.overflow="";
