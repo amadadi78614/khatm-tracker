@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Khatm Surah Tracker</title>
-<meta name="claude:search" content="A tracker for reading the whole Quran surah by surah. The reader ticks off each of the 114 surahs, and long surahs split into named sections in their own order (stories and topics such as Adam and Iblis or the People of the Cave), or 20-verse checkpoints, that can be ticked one at a time. Surahs with a sajdah verse are marked in gold. It can sort in mushaf order or by most verses, filter to read, left or sajdah surahs, and opens each surah's full Arabic text to read section by section. It shows the percentage of verses and of surahs completed in two progress rings side by side, like a reading log or checklist.">
+<meta name="claude:search" content="A tracker for reading the whole Quran surah by surah. The reader ticks off each of the 114 surahs, and long surahs split into named sections in their own order (stories and topics such as Adam and Iblis or the People of the Cave), or 20-verse checkpoints, that can be ticked one at a time. Surahs with a sajdah verse are marked in gold. It can sort in mushaf order or by most verses, filter to read, left or sajdah surahs, and opens each surah's Arabic text verse by verse with the Pickthall English translation, section by section. It shows the percentage of verses and of surahs completed in two progress rings side by side, like a reading log or checklist.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Amiri+Quran&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -46,7 +46,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 <section class="top">
   <div>
     <h1 id="greet">Assalamu alaikum</h1>
-    <p>Tap a surah to read it and tick each section as you finish it.</p>
+    <p>Tap a surah to read it verse by verse, with English, and tick each section as you finish it.</p>
     <button class="next" id="next" type="button">Next: <b>Al-Fatihah</b></button>
     <div class="stats">
       <span>Surahs done: <b id="sDone">0</b> of 114 (<b id="sPct">0%</b>)</span>
@@ -158,7 +158,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .sec.on{background:color-mix(in srgb,var(--green) 12%,var(--card));border-color:var(--green)}
 .sec.on button{background:var(--green);color:#fffaf0}
 .sec.sj{border-color:var(--gold)}
-.ar{direction:rtl;text-align:justify;font-family:'Amiri Quran',Amiri,serif;font-size:var(--fs);line-height:2.3;margin:0;color:var(--ink);word-spacing:2px}
+.vs{padding:12px 2px 14px;border-bottom:1px solid var(--line)}
+.vs:last-of-type{border-bottom:0}
+.ar{direction:rtl;text-align:right;font-family:'Amiri Quran',Amiri,serif;font-size:var(--fs);line-height:2.15;margin:0;color:var(--ink);word-spacing:2px}
+.en{margin:6px 0 0;font-size:calc(var(--fs) * .6);line-height:1.55;color:var(--ink);opacity:.82}
+.en b{display:inline-block;min-width:1.8em;color:var(--goldInk);font-size:.85em;font-weight:700}
+.rd.noen .en{display:none}
+.rd-h button.on{background:#fffaf0;color:var(--green)}
 .vn{color:var(--goldInk);font-size:.78em;white-space:nowrap}
 .rd-msg{text-align:center;color:var(--mute);padding:40px 10px}
 .rd-f{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card);font-size:13px;color:var(--mute)}
@@ -166,7 +172,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .rd-src{text-align:center;font-size:12px;color:var(--mute);margin-top:26px}
 </style>
 <div class="rd" id="rd" role="dialog" aria-modal="true" aria-labelledby="rdTitle" hidden>
-  <div class="rd-h"><button id="rdBack" type="button" aria-label="Back to all surahs">‹ Back</button><div class="rd-tt"><b id="rdTitle">Surah</b><span id="rdSub"></span></div><div class="rd-fs"><button id="fsDn" type="button" aria-label="Smaller text">A−</button><button id="fsUp" type="button" aria-label="Larger text">A+</button></div></div>
+  <div class="rd-h"><button id="rdBack" type="button" aria-label="Back to all surahs">‹ Back</button><div class="rd-tt"><b id="rdTitle">Surah</b><span id="rdSub"></span></div><div class="rd-fs"><button id="enT" type="button" aria-pressed="true" aria-label="Show English translation" class="on">EN</button><button id="fsDn" type="button" aria-label="Smaller text">A−</button><button id="fsUp" type="button" aria-label="Larger text">A+</button></div></div>
   <div class="rd-b" id="rdScroll"><div class="rd-in" id="rdBody"></div></div>
   <div class="rd-f"><span id="rdCount"></span><button id="rdAll" type="button">Mark whole surah read</button></div>
 </div>
@@ -330,40 +336,42 @@ function renderSheet(){
 function openSheet(s){open=s;renderSheet();$("shade").classList.add("show");$("sheet").classList.add("show");setTimeout(()=>{const f=$("chunks").querySelector(".ck:not(.on)")||$("shClose");f.focus()},60)}
 function closeSheet(){const i=open&&open.i;open=null;$("shade").classList.remove("show");$("sheet").classList.remove("show");const b=i&&document.querySelector(`.t[data-i="${i}"]`);if(b)b.focus()}
 
-let QT=null,rs=null,histPushed=false;
+let QT=null,QE=null,rs=null,histPushed=false;let SHOWEN=true;try{SHOWEN=localStorage.getItem("khatmEn")!=="0"}catch(e){}
+function setEn(v){SHOWEN=v;$("rd").classList.toggle("noen",!v);$("enT").classList.toggle("on",v);$("enT").setAttribute("aria-pressed",v);try{localStorage.setItem("khatmEn",v?"1":"0")}catch(e){}}
 const HIST=/github\.io$/.test(location.hostname);
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const AD=n=>n.toLocaleString("ar-EG");
 let FS=26;try{FS=+localStorage.getItem("khatmFs")||26}catch(e){}
 function setFs(v){FS=Math.max(20,Math.min(42,v));$("rd").style.setProperty("--fs",FS+"px");try{localStorage.setItem("khatmFs",FS)}catch(e){}}
 async function loadQ(){if(QT)return QT;const r=await fetch("quran-ar.json");if(!r.ok)throw new Error("load");const j=await r.json();if(!j||!Array.isArray(j.v)||j.v.length!==114)throw new Error("data");QT=j;return QT}
+async function loadE(){if(QE)return QE;try{const r=await fetch("quran-en.json");if(!r.ok)return null;const j=await r.json();if(j&&Array.isArray(j.v)&&j.v.length===114)QE=j}catch(e){}return QE}
 function firstUnread(s){const h=get(s);return [...Array(nch(s)).keys()].find(k=>!h.has(k))}
 async function openReader(s,c){
-  rs=s;$("rd").hidden=false;document.documentElement.style.overflow="hidden";setFs(FS);
+  rs=s;$("rd").hidden=false;document.documentElement.style.overflow="hidden";setFs(FS);setEn(SHOWEN);
   if(HIST&&!histPushed){try{history.pushState({rd:1},"");histPushed=true}catch(e){}}
   $("rdTitle").textContent=s.i+". "+s.n;renderReaderMeta();
   $("rdBody").innerHTML='<p class="rd-msg">Loading the surah…</p>';
   $("rdBack").focus();
   try{
-    const q=await loadQ();
+    const [q,qe]=await Promise.all([loadQ(),loadE()]);
     try{await Promise.race([document.fonts.load(FS+'px "Amiri Quran"',"بسم"),new Promise(r=>setTimeout(r,2500))])}catch(e){}
     if(rs!==s)return;
-    buildReader(s,q);
+    buildReader(s,q,qe);
     const tc=c!=null?c:firstUnread(s);
     const el=tc>0?$("rdBody").querySelector('.sec[data-c="'+tc+'"]'):null;
     const sc=$("rdScroll");sc.scrollTop=el?el.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop-8:0;
   }catch(e){$("rdBody").innerHTML='<p class="rd-msg">Couldn\'t load the Quran text. Check your connection and try again.</p>'}
 }
-function buildReader(s,q){
-  const vs=q.v[s.i-1],sj=SJ[s.i]||[],have=get(s);
+function buildReader(s,q,qe){
+  const vs=q.v[s.i-1],ev=qe?qe.v[s.i-1]:null,sj=SJ[s.i]||[],have=get(s);
   let h='<div class="rd-name" lang="ar" dir="rtl">سورة '+esc(q.n[s.i-1])+'</div>';
   if(s.i!==1&&s.i!==9)h+='<p class="bism" lang="ar" dir="rtl">'+esc(q.b)+'</p>';
   CH[s.i].forEach(([a,b,ttl],c)=>{
     const hit=sj.filter(v=>v>=a&&v<=b),on=have.has(c);
     h+='<div class="sec'+(on?" on":"")+(hit.length?" sj":"")+'" data-c="'+c+'"><div class="st"><b>'+(ttl?esc(ttl):"Verses "+a+"–"+b)+'</b>'+(ttl?"Verses "+a+"–"+b:(b-a+1)+" verses")+(hit.length?" · ۩ sajdah v"+hit.join(", "):"")+'</div><button type="button" data-c="'+c+'" aria-pressed="'+on+'">'+(on?"Read ✓":"Mark read")+'</button></div>';
-    h+='<p class="ar" lang="ar" dir="rtl">'+vs.slice(a-1,b).map((t,k)=>esc(t)+' <span class="vn">﴿'+AD(a+k)+'﴾</span>').join(" ")+'</p>';
+    for(let n=a;n<=b;n++)h+='<div class="vs"><p class="ar" lang="ar" dir="rtl">'+esc(vs[n-1])+' <span class="vn">﴿'+AD(n)+'﴾</span></p>'+(ev?'<p class="en"><b>'+n+'</b>'+esc(ev[n-1])+'</p>':'')+'</div>';
   });
-  h+='<p class="rd-src">Quran text: The Noble Qur\'an Encyclopedia (quranenc.com). Section titles are a reading guide, not official divisions.</p>';
+  h+='<p class="rd-src">Arabic text: The Noble Qur\'an Encyclopedia (quranenc.com). English: Marmaduke Pickthall, The Meaning of the Glorious Koran (1930), via Tanzil.net.'+(qe?'':' The translation could not be loaded.')+' Section titles are a reading guide, not official divisions.</p>';
   $("rdBody").innerHTML=h;
 }
 function renderReaderMeta(){
@@ -402,6 +410,7 @@ $("rdBody").addEventListener("click",e=>{const b=e.target.closest(".sec button")
 $("rdAll").addEventListener("click",()=>{if(!rs||isDone(rs))return;setAll(rs,true);render();save()});
 $("rdBack").addEventListener("click",()=>closeReader(false));
 $("fsUp").addEventListener("click",()=>setFs(FS+2));
+$("enT").addEventListener("click",()=>setEn(!SHOWEN));
 $("fsDn").addEventListener("click",()=>setFs(FS-2));
 window.addEventListener("popstate",()=>{if(rs)closeReader(true)});
 $("chunks").addEventListener("click",e=>{const b=e.target.closest(".ck");if(!b||!open)return;const c=+b.dataset.c,h=get(open);h.has(c)?h.delete(c):h.add(c);if(h.size)P[open.i]=[...h].sort((x,y)=>x-y);else delete P[open.i];render();save()});
