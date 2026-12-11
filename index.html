@@ -159,7 +159,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .sec .st{flex:1;min-width:0;font-size:13px;color:var(--mute);line-height:1.3}.sec .st b{display:block;color:var(--ink);font-size:14px}
 .sec button{min-height:42px;border-radius:10px;border:1.5px solid var(--green);background:none;color:var(--green);font-weight:600;padding:0 12px;white-space:nowrap;font-size:14px}
 .sec.on{background:color-mix(in srgb,var(--green) 12%,var(--card));border-color:var(--green)}
-.sec.on button{background:var(--green);color:#fffaf0}
+.sec .chip{font-size:13px;font-weight:700;color:var(--green);white-space:nowrap}
+.secend{display:flex;justify-content:center;margin:10px 0 4px}
+.secend button{width:100%;max-width:520px;min-height:48px;border-radius:12px;border:1.5px solid var(--green);background:none;color:var(--green);font-weight:700;font-size:15px}
+.secend.on button{background:var(--green);color:#fffaf0}
 .sec.sj{border-color:var(--gold)}
 .vs{padding:12px 2px 14px;border-bottom:1px solid var(--line)}
 .vs:last-of-type{border-bottom:0}
@@ -382,8 +385,10 @@ function buildReader(s,q,qe){
   if(s.i!==1&&s.i!==9)h+='<p class="bism" lang="ar" dir="rtl">'+esc(q.b)+'</p>';
   CH[s.i].forEach(([a,b,ttl],c)=>{
     const hit=sj.filter(v=>v>=a&&v<=b),on=have.has(c);
-    h+='<div class="sec'+(on?" on":"")+(hit.length?" sj":"")+'" data-c="'+c+'"><div class="st"><b>'+(ttl?esc(ttl):"Verses "+a+"–"+b)+'</b>'+(ttl?"Verses "+a+"–"+b:(b-a+1)+" verses")+(hit.length?" · ۩ sajdah v"+hit.join(", "):"")+'</div><button type="button" data-c="'+c+'" aria-pressed="'+on+'">'+(on?"Read ✓":"Mark read")+'</button></div>';
+    h+='<div class="sec'+(on?" on":"")+(hit.length?" sj":"")+'" data-c="'+c+'"><div class="st"><b>'+(ttl?esc(ttl):"Verses "+a+"–"+b)+'</b>'+(ttl?"Verses "+a+"–"+b:(b-a+1)+" verses")+(hit.length?" · ۩ sajdah v"+hit.join(", "):"")+'</div><span class="chip">'+(on?"Read ✓":"")+'</span></div>';
+    const endBtn='<div class="secend'+(on?" on":"")+'" data-c="'+c+'"><button type="button" data-c="'+c+'" aria-pressed="'+on+'">'+(on?"Read ✓ (tap to undo)":"Mark verses "+a+"–"+b+" read")+'</button></div>';
     for(let n=a;n<=b;n++)h+='<div class="vs"><p class="ar" lang="ar" dir="rtl">'+esc(vs[n-1])+' <span class="vn">'+AD(n)+'</span></p>'+(ev?'<p class="en"><b>'+n+'</b>'+esc(ev[n-1])+'</p>':'')+'</div>';
+    h+=endBtn;
   });
   h+='<p class="rd-src">Arabic text: The Noble Qur\'an Encyclopedia (quranenc.com), set in KFGQPC Uthmanic Script Hafs, © King Fahd Glorious Quran Printing Complex. English: '+(qe?(qe.tr==="pickthall"?'Marmaduke Pickthall, The Meaning of the Glorious Koran (1930), via Tanzil.net.':esc(TRS[qe.tr])+', loaded from alquran.cloud.'):'the translation could not be loaded.')+' Section titles are a reading guide, not official divisions.</p>';
   $("rdBody").innerHTML=h;
@@ -393,7 +398,8 @@ function renderReaderMeta(){
   $("rdSub").textContent=vRead(s)+" / "+s.v+" verses read"+(SEC[s.i]?" · "+nch(s)+" sections":"");
   $("rdCount").textContent=h.size+" of "+nch(s)+(nch(s)>1?" sections":" section")+" read";
   $("rdAll").textContent=isDone(s)?"Surah complete ✓":"Mark whole surah read";
-  document.querySelectorAll("#rdBody .sec").forEach(el=>{const c=+el.dataset.c,on=h.has(c);el.classList.toggle("on",on);const b=el.querySelector("button");b.textContent=on?"Read ✓":"Mark read";b.setAttribute("aria-pressed",on)});
+  document.querySelectorAll("#rdBody .sec").forEach(el=>{const c=+el.dataset.c,on=h.has(c);el.classList.toggle("on",on);el.querySelector(".chip").textContent=on?"Read ✓":""});
+  document.querySelectorAll("#rdBody .secend").forEach(el=>{const c=+el.dataset.c,on=h.has(c),[a,b]=range(s,c);el.classList.toggle("on",on);const bt=el.querySelector("button");bt.textContent=on?"Read ✓ (tap to undo)":"Mark verses "+a+"–"+b+" read";bt.setAttribute("aria-pressed",on)});
 }
 function closeReader(fromPop){
   if(!rs)return;const i=rs.i;rs=null;$("rd").hidden=true;document.documentElement.style.overflow="";
@@ -420,7 +426,7 @@ render();
 
 $("grid").addEventListener("click",e=>{const b=e.target.closest(".t");if(!b)return;openReader(S[+b.dataset.i-1])});
 $("next").addEventListener("click",()=>{const nx=S.find(s=>!isDone(s));if(nx)openReader(nx,firstUnread(nx))});
-$("rdBody").addEventListener("click",e=>{const b=e.target.closest(".sec button");if(!b||!rs)return;const c=+b.dataset.c,h=get(rs);h.has(c)?h.delete(c):h.add(c);if(h.size)P[rs.i]=[...h].sort((x,y)=>x-y);else delete P[rs.i];render();save()});
+$("rdBody").addEventListener("click",e=>{const b=e.target.closest(".secend button");if(!b||!rs)return;const c=+b.dataset.c,h=get(rs);h.has(c)?h.delete(c):h.add(c);if(h.size)P[rs.i]=[...h].sort((x,y)=>x-y);else delete P[rs.i];render();save()});
 $("rdAll").addEventListener("click",()=>{if(!rs||isDone(rs))return;setAll(rs,true);render();save()});
 $("rdBack").addEventListener("click",()=>closeReader(false));
 $("fsUp").addEventListener("click",()=>setFs(FS+2));
