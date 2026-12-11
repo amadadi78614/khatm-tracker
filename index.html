@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("khatmTheme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Khatm Surah Tracker</title>
 <meta name="claude:search" content="A tracker for reading the whole Quran surah by surah. The reader ticks off each of the 114 surahs, and long surahs split into named sections in their own order (stories and topics such as Adam and Iblis or the People of the Cave), or 20-verse checkpoints, that can be ticked one at a time. Surahs with a sajdah verse are marked in gold. It can sort in mushaf order or by most verses, filter to read, left or sajdah surahs, and opens each surah's Arabic text verse by verse with an English translation (Hilali & Muhsin Khan, Saheeh International or Pickthall), section by section. It shows the percentage of verses and of surahs completed in two progress rings side by side, like a reading log or checklist.">
@@ -77,6 +78,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 <div class="bar">
   <div class="seg" role="group" aria-label="Sort"><button data-sort="m" class="on">Mushaf order</button><button data-sort="v">Most verses</button></div>
   <div class="seg" role="group" aria-label="Show"><button data-f="all" class="on">All</button><button data-f="left">Left</button><button data-f="read">Read</button><button data-f="sj">Sajdah</button></div>
+  <div class="seg" role="group" aria-label="Theme"><button data-th="light">Light</button><button data-th="dark">Dark</button></div>
   <input id="q" type="search" placeholder="Find a surah" aria-label="Find a surah">
 </div>
 
@@ -435,6 +437,9 @@ document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(rs)closeRe
 document.querySelectorAll("[data-sort]").forEach(b=>b.addEventListener("click",()=>{sort=b.dataset.sort;document.querySelectorAll("[data-sort]").forEach(x=>x.classList.toggle("on",x===b));render()}));
 document.querySelectorAll("[data-f]").forEach(b=>b.addEventListener("click",()=>{filt=b.dataset.f;document.querySelectorAll("[data-f]").forEach(x=>x.classList.toggle("on",x===b));render()}));
 $("q").addEventListener("input",render);
+function setTh(v){document.documentElement.dataset.theme=v;try{localStorage.setItem("khatmTheme",v)}catch(e){}document.querySelectorAll("[data-th]").forEach(x=>x.classList.toggle("on",x.dataset.th===v))}
+setTh(document.documentElement.dataset.theme==="dark"?"dark":"light");
+document.querySelectorAll("[data-th]").forEach(b=>b.addEventListener("click",()=>setTh(b.dataset.th)));
 $("reset").addEventListener("click",()=>{$("confirm").classList.add("show");$("reset").style.display="none"});
 $("no").addEventListener("click",()=>{$("confirm").classList.remove("show");$("reset").style.display=""});
 $("yes").addEventListener("click",()=>{P={};render();save();$("no").click()});
