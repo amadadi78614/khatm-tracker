@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Khatm Surah Tracker</title>
-<meta name="claude:search" content="A tracker for reading the whole Quran surah by surah. The reader ticks off each of the 114 surahs, and long surahs split into named sections in their own order (stories and topics such as Adam and Iblis or the People of the Cave), or 20-verse checkpoints, that can be ticked one at a time. Surahs with a sajdah verse are marked in gold. It can sort in mushaf order or by most verses, filter to read, left or sajdah surahs, and opens each surah's Arabic text verse by verse with the Pickthall English translation, section by section. It shows the percentage of verses and of surahs completed in two progress rings side by side, like a reading log or checklist.">
+<meta name="claude:search" content="A tracker for reading the whole Quran surah by surah. The reader ticks off each of the 114 surahs, and long surahs split into named sections in their own order (stories and topics such as Adam and Iblis or the People of the Cave), or 20-verse checkpoints, that can be ticked one at a time. Surahs with a sajdah verse are marked in gold. It can sort in mushaf order or by most verses, filter to read, left or sajdah surahs, and opens each surah's Arabic text verse by verse with an English translation (Hilali & Muhsin Khan, Saheeh International or Pickthall), section by section. It shows the percentage of verses and of surahs completed in two progress rings side by side, like a reading log or checklist.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
 <style>@font-face{font-family:"KFGQPC Hafs";src:url(hafs.otf) format("opentype");font-display:block}</style>
@@ -170,6 +170,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .rd-msg{text-align:center;color:var(--mute);padding:40px 10px}
 .rd-f{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card);font-size:13px;color:var(--mute)}
 .rd-f button{min-height:44px;border-radius:10px;border:0;background:var(--green);color:#fffaf0;padding:0 14px;font-weight:600;font-size:14px}
+.trbar{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 2px;font-size:13px;color:var(--mute)}
+.trbar select{font:inherit;font-size:14px;min-height:38px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:0 10px}
+.rd.noen .trbar{display:none}
 .rd-src{text-align:center;font-size:12px;color:var(--mute);margin-top:26px}
 </style>
 <div class="rd" id="rd" role="dialog" aria-modal="true" aria-labelledby="rdTitle" hidden>
@@ -337,7 +340,13 @@ function renderSheet(){
 function openSheet(s){open=s;renderSheet();$("shade").classList.add("show");$("sheet").classList.add("show");setTimeout(()=>{const f=$("chunks").querySelector(".ck:not(.on)")||$("shClose");f.focus()},60)}
 function closeSheet(){const i=open&&open.i;open=null;$("shade").classList.remove("show");$("sheet").classList.remove("show");const b=i&&document.querySelector(`.t[data-i="${i}"]`);if(b)b.focus()}
 
-let QT=null,QE=null,rs=null,histPushed=false;let SHOWEN=true;try{SHOWEN=localStorage.getItem("khatmEn")!=="0"}catch(e){}
+let QT=null,QE=null,rs=null,histPushed=false;
+const TRS={"en.hilali":"Hilali & Muhsin Khan","en.sahih":"Saheeh International","pickthall":"Pickthall (1930)"};let TR="en.hilali";try{const x=localStorage.getItem("khatmTr");if(TRS[x])TR=x}catch(e){}
+const TRC={};
+async function loadTr(s,tr){
+  if(tr!=="pickthall"){const k=tr+":"+s.i;if(TRC[k])return {v:TRC[k],tr};
+    try{const r=await fetch("https://api.alquran.cloud/v1/surah/"+s.i+"/"+tr);if(r.ok){const j=await r.json();const a=j&&j.data&&Array.isArray(j.data.ayahs)?j.data.ayahs.map(x=>String(x.text||"")):null;if(a&&a.length===s.v){TRC[k]=a;return {v:a,tr}}}}catch(e){}}
+  const qe=await loadE();return qe?{v:qe.v[s.i-1],tr:"pickthall",fell:tr!=="pickthall"}:null}let SHOWEN=true;try{SHOWEN=localStorage.getItem("khatmEn")!=="0"}catch(e){}
 function setEn(v){SHOWEN=v;$("rd").classList.toggle("noen",!v);$("enT").classList.toggle("on",v);$("enT").setAttribute("aria-pressed",v);try{localStorage.setItem("khatmEn",v?"1":"0")}catch(e){}}
 const HIST=/github\.io$/.test(location.hostname);
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -354,7 +363,7 @@ async function openReader(s,c){
   $("rdBody").innerHTML='<p class="rd-msg">Loading the surah…</p>';
   $("rdBack").focus();
   try{
-    const [q,qe]=await Promise.all([loadQ(),loadE()]);
+    const [q,qe]=await Promise.all([loadQ(),loadTr(s,TR)]);
     try{await Promise.race([document.fonts.load(FS+'px "KFGQPC Hafs"',"بسم"),new Promise(r=>setTimeout(r,2500))])}catch(e){}
     if(rs!==s)return;
     buildReader(s,q,qe);
@@ -364,15 +373,17 @@ async function openReader(s,c){
   }catch(e){$("rdBody").innerHTML='<p class="rd-msg">Couldn\'t load the Quran text. Check your connection and try again.</p>'}
 }
 function buildReader(s,q,qe){
-  const vs=q.v[s.i-1],ev=qe?qe.v[s.i-1]:null,sj=SJ[s.i]||[],have=get(s);
+  const vs=q.v[s.i-1],ev=qe?qe.v:null,sj=SJ[s.i]||[],have=get(s);
   let h='<div class="rd-name" lang="ar" dir="rtl">سورة '+esc(q.n[s.i-1])+'</div>';
+  h+='<div class="trbar"><label for="trSel">Translation</label><select id="trSel">'+Object.keys(TRS).map(k=>'<option value="'+k+'"'+(k===TR?' selected':'')+'>'+TRS[k]+'</option>').join('')+'</select></div>';
+  if(qe&&qe.fell)h+='<p class="rd-msg" style="padding:6px">Couldn\'t load '+TRS[TR]+' — showing Pickthall instead.</p>';
   if(s.i!==1&&s.i!==9)h+='<p class="bism" lang="ar" dir="rtl">'+esc(q.b)+'</p>';
   CH[s.i].forEach(([a,b,ttl],c)=>{
     const hit=sj.filter(v=>v>=a&&v<=b),on=have.has(c);
     h+='<div class="sec'+(on?" on":"")+(hit.length?" sj":"")+'" data-c="'+c+'"><div class="st"><b>'+(ttl?esc(ttl):"Verses "+a+"–"+b)+'</b>'+(ttl?"Verses "+a+"–"+b:(b-a+1)+" verses")+(hit.length?" · ۩ sajdah v"+hit.join(", "):"")+'</div><button type="button" data-c="'+c+'" aria-pressed="'+on+'">'+(on?"Read ✓":"Mark read")+'</button></div>';
     for(let n=a;n<=b;n++)h+='<div class="vs"><p class="ar" lang="ar" dir="rtl">'+esc(vs[n-1])+' <span class="vn">'+AD(n)+'</span></p>'+(ev?'<p class="en"><b>'+n+'</b>'+esc(ev[n-1])+'</p>':'')+'</div>';
   });
-  h+='<p class="rd-src">Arabic text: The Noble Qur\'an Encyclopedia (quranenc.com), set in KFGQPC Uthmanic Script Hafs, © King Fahd Glorious Quran Printing Complex. English: Marmaduke Pickthall, The Meaning of the Glorious Koran (1930), via Tanzil.net.'+(qe?'':' The translation could not be loaded.')+' Section titles are a reading guide, not official divisions.</p>';
+  h+='<p class="rd-src">Arabic text: The Noble Qur\'an Encyclopedia (quranenc.com), set in KFGQPC Uthmanic Script Hafs, © King Fahd Glorious Quran Printing Complex. English: '+(qe?(qe.tr==="pickthall"?'Marmaduke Pickthall, The Meaning of the Glorious Koran (1930), via Tanzil.net.':esc(TRS[qe.tr])+', loaded from alquran.cloud.'):'the translation could not be loaded.')+' Section titles are a reading guide, not official divisions.</p>';
   $("rdBody").innerHTML=h;
 }
 function renderReaderMeta(){
@@ -412,6 +423,7 @@ $("rdAll").addEventListener("click",()=>{if(!rs||isDone(rs))return;setAll(rs,tru
 $("rdBack").addEventListener("click",()=>closeReader(false));
 $("fsUp").addEventListener("click",()=>setFs(FS+2));
 $("enT").addEventListener("click",()=>setEn(!SHOWEN));
+$("rdBody").addEventListener("change",async e=>{if(e.target.id!=="trSel"||!rs)return;TR=e.target.value;try{localStorage.setItem("khatmTr",TR)}catch(x){}const s=rs,sc=$("rdScroll"),top=sc.scrollTop;e.target.disabled=true;const [q,qe]=await Promise.all([loadQ(),loadTr(s,TR)]);if(rs!==s)return;buildReader(s,q,qe);sc.scrollTop=top;const sel=$("trSel");if(sel)sel.focus()});
 $("fsDn").addEventListener("click",()=>setFs(FS-2));
 window.addEventListener("popstate",()=>{if(rs)closeReader(true)});
 $("chunks").addEventListener("click",e=>{const b=e.target.closest(".ck");if(!b||!open)return;const c=+b.dataset.c,h=get(open);h.has(c)?h.delete(c):h.add(c);if(h.size)P[open.i]=[...h].sort((x,y)=>x-y);else delete P[open.i];render();save()});
