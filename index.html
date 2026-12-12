@@ -407,8 +407,38 @@ function closeReader(fromPop){
   const b=document.querySelector('.t[data-i="'+i+'"]');if(b)b.focus();
 }
 
+
+/* ---- cross-device sync (Supabase, key-gated) ---- */
+const SB_URL="https://xfjirchtrrlfcaxhcyme.supabase.co",SB_KEY="sb_publishable_iHI0LmVLhBtfRelEx2_aHw_BsfSBYNR";
+let SK=null,UPD=0,pushT=null,syncBusy=false;
+try{SK=localStorage.getItem("khatmSyncKey");UPD=+localStorage.getItem("khatmUpd")||0}catch(e){}
+function grabKey(){const m=location.hash.match(/k=([A-Za-z0-9-]{20,80})/);if(!m)return false;let changed=false;if(m[1]!==SK){SK=m[1];changed=true;try{localStorage.setItem("khatmSyncKey",SK);localStorage.removeItem("khatmPaired")}catch(e){}}try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}return changed}
+grabKey();
+window.addEventListener("hashchange",()=>{if(grabKey())pull()});
+async function rpc(fn,body){const r=await fetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});if(!r.ok)throw new Error("sync "+r.status);return r.json()}
+function syncMsg(t){const el=$("saved");if(el)el.textContent=t}
+function stamp(){try{localStorage.setItem(KEY,JSON.stringify(P));localStorage.setItem("khatmUpd",String(UPD))}catch(e){}}
+async function pushNow(){if(!SK)return;try{await rpc("khatm_put",{p_key:SK,p_data:P,p_updated:UPD});syncMsg("Synced across your devices · "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}))}catch(e){syncMsg("Saved on this device — will sync when back online")}}
+async function pull(){
+  if(!SK||syncBusy)return;syncBusy=true;
+  try{
+    const rows=await rpc("khatm_get",{p_key:SK});const row=rows&&rows[0];
+    let paired=false;try{paired=localStorage.getItem("khatmPaired")==="1"}catch(e){}
+    if(!row){if(!UPD)UPD=Date.now();stamp();await pushNow();try{localStorage.setItem("khatmPaired","1")}catch(e){}return}
+    const remote=cleanP(row.data),ru=+row.updated_at||0;
+    if(!paired){for(const k of Object.keys(remote)){const u=new Set([...(P[k]||[]),...remote[k]]);P[k]=[...u].sort((a,b)=>a-b)}UPD=Math.max(Date.now(),ru+1);stamp();render();await pushNow();try{localStorage.setItem("khatmPaired","1")}catch(e){}return}
+    if(ru>UPD){P=remote;UPD=ru;stamp();render();syncMsg("Synced across your devices · "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}))}
+    else if(UPD>ru)await pushNow();
+    else syncMsg("Synced across your devices · "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}));
+  }catch(e){syncMsg("Saved on this device — will sync when back online")}
+  finally{syncBusy=false}
+}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")pull()});
+window.addEventListener("focus",()=>pull());
+setInterval(()=>{if(document.visibilityState==="visible")pull()},45000);
 function save(){
-  try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}
+  UPD=Date.now();try{localStorage.setItem(KEY,JSON.stringify(P));localStorage.setItem("khatmUpd",String(UPD))}catch(e){}
+  if(SK){clearTimeout(pushT);syncMsg("Syncing…");pushT=setTimeout(pushNow,700)}
   if(docRef){clearTimeout(t);t=setTimeout(()=>{docRef.set({s4:P,updated:Date.now()}).then(()=>{$("saved").textContent="Saved to your account."}).catch(()=>{$("saved").textContent="Saved on this device only."})},600)}
 }
 function cleanP(o){const out={};if(o&&typeof o==="object")for(const s of S){const a=o[s.i];if(Array.isArray(a)){const k=[...new Set(a.filter(c=>Number.isInteger(c)&&c>=0&&c<nch(s)))].sort((x,y)=>x-y);if(k.length)out[s.i]=k}}return out}
@@ -420,6 +450,7 @@ function fromOld(arr){const o={};if(Array.isArray(arr))for(const n of arr){const
 
 P=fromV3({"1":[0],"100":[0],"101":[0],"102":[0],"103":[0],"104":[0],"105":[0],"106":[0],"107":[0],"108":[0],"109":[0],"110":[0],"111":[0],"112":[0],"113":[0],"114":[0],"2":[0,1,2,3,4,5,6,7,8,9],"36":[0,1,2,3,4],"49":[0],"60":[0],"61":[0],"62":[0],"63":[0],"64":[0],"65":[0],"66":[0],"67":[0,1],"75":[0,1],"78":[0,1],"79":[0,1,2],"80":[0,1,2],"81":[0,1],"82":[0],"83":[0,1],"84":[0,1],"85":[0,1],"86":[0],"87":[0],"88":[0,1],"89":[0,1],"90":[0],"91":[0],"92":[0,1],"93":[0],"94":[0],"95":[0],"96":[0],"97":[0],"98":[0],"99":[0]});
 try{const v4=localStorage.getItem(KEY);if(v4)P=cleanP(JSON.parse(v4));else{const v3=localStorage.getItem(V3KEY);if(v3)P=fromV3(JSON.parse(v3));else{const v2=localStorage.getItem(V2KEY);if(v2)P=fromV2(JSON.parse(v2));else{const v1=localStorage.getItem(OLDKEY);if(v1)P=fromOld(JSON.parse(v1))}}}}catch(e){}
+setTimeout(()=>{if(SK)pull();else syncMsg("Progress saves in this browser only — open your sync link to link devices.")},50);
 const hr=new Date().getHours();
 $("greet").textContent=(hr<12?"Good morning":hr<17?"Good afternoon":"Good evening")+" — Assalamu alaikum";
 render();
