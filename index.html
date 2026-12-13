@@ -409,10 +409,10 @@ function closeReader(fromPop){
 
 
 /* ---- cross-device sync (Supabase, key-gated) ---- */
-const SB_URL="https://xfjirchtrrlfcaxhcyme.supabase.co",SB_KEY="sb_publishable_iHI0LmVLhBtfRelEx2_aHw_BsfSBYNR";
+const SB_URL="https://sbujzjjvhfuywbjziycy.supabase.co",SB_KEY="sb_publishable_MD2G_bL93sG8lLEMWzzbhw_5U7GHFmx";
 let SK=null,UPD=0,pushT=null,syncBusy=false;
 try{SK=localStorage.getItem("khatmSyncKey");UPD=+localStorage.getItem("khatmUpd")||0}catch(e){}
-function grabKey(){const m=location.hash.match(/k=([A-Za-z0-9-]{20,80})/);if(!m)return false;let changed=false;if(m[1]!==SK){SK=m[1];changed=true;try{localStorage.setItem("khatmSyncKey",SK);localStorage.removeItem("khatmPaired")}catch(e){}}try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}return changed}
+function grabKey(){const m=location.hash.match(/k=([A-Za-z0-9-]{20,80})/);if(!m)return false;let changed=false;if(m[1]!==SK){SK=m[1];changed=true;try{localStorage.setItem("khatmSyncKey",SK);localStorage.removeItem("khatmPaired2")}catch(e){}}try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}return changed}
 grabKey();
 window.addEventListener("hashchange",()=>{if(grabKey())pull()});
 async function rpc(fn,body){const r=await fetch(SB_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:{apikey:SB_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});if(!r.ok)throw new Error("sync "+r.status);return r.json()}
@@ -423,10 +423,10 @@ async function pull(){
   if(!SK||syncBusy)return;syncBusy=true;
   try{
     const rows=await rpc("khatm_get",{p_key:SK});const row=rows&&rows[0];
-    let paired=false;try{paired=localStorage.getItem("khatmPaired")==="1"}catch(e){}
-    if(!row){if(!UPD)UPD=Date.now();stamp();await pushNow();try{localStorage.setItem("khatmPaired","1")}catch(e){}return}
+    let paired=false;try{paired=localStorage.getItem("khatmPaired2")==="1"}catch(e){}
+    if(!row){if(!UPD)UPD=Date.now();stamp();await pushNow();try{localStorage.setItem("khatmPaired2","1")}catch(e){}return}
     const remote=cleanP(row.data),ru=+row.updated_at||0;
-    if(!paired){for(const k of Object.keys(remote)){const u=new Set([...(P[k]||[]),...remote[k]]);P[k]=[...u].sort((a,b)=>a-b)}UPD=Math.max(Date.now(),ru+1);stamp();render();await pushNow();try{localStorage.setItem("khatmPaired","1")}catch(e){}return}
+    if(!paired){for(const k of Object.keys(remote)){const u=new Set([...(P[k]||[]),...remote[k]]);P[k]=[...u].sort((a,b)=>a-b)}UPD=Math.max(Date.now(),ru+1);stamp();render();await pushNow();try{localStorage.setItem("khatmPaired2","1")}catch(e){}return}
     if(ru>UPD){P=remote;UPD=ru;stamp();render();syncMsg("Synced across your devices · "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}))}
     else if(UPD>ru)await pushNow();
     else syncMsg("Synced across your devices · "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}));
