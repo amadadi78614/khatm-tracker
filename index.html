@@ -69,6 +69,80 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 </section>
 
 <style>
+.sal{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px}
+.sal-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 12px}
+.sal-h h2{margin:0;font-size:18px}
+.sal-h small{color:var(--mute);font-size:13px}
+.sal-next{margin:10px 0 12px;padding:12px 14px;border-radius:14px;background:var(--green);color:#fffaf0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.sal-next b{font-size:22px;color:#f3d48a}
+.sal-next span{font-size:15px}
+.sal-key{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sal-k{border:2px solid var(--gold);border-radius:14px;padding:10px 8px;text-align:center}
+.sal-k.now{background:color-mix(in srgb,var(--gold) 18%,transparent)}
+.sal-k small{display:block;font-size:13px;color:var(--mute)}
+.sal-k strong{display:block;font-size:24px;line-height:1.15;color:var(--goldInk)}
+.sal-k em{display:block;font-style:normal;font-size:12px;color:var(--mute)}
+.sal-rest{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:14px;color:var(--mute)}
+.sal-rest b{color:var(--ink);font-weight:600}
+.sal-rem{margin-top:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:14px}
+.sal-rem button{border:1px solid var(--green);background:none;color:var(--ink);border-radius:20px;padding:8px 14px;min-height:40px;font:inherit;font-weight:600;cursor:pointer}
+.sal-rem button.on{background:var(--green);color:#fffaf0}
+.sal-rem small{color:var(--mute);flex-basis:100%}
+.sal-alert{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:50;background:var(--green);color:#fffaf0;padding:12px 18px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-weight:600;max-width:92vw;display:flex;gap:12px;align-items:center}
+.sal-alert button{border:0;background:rgba(255,255,255,.18);color:inherit;border-radius:10px;padding:6px 10px;font:inherit;cursor:pointer}
+@media(max-width:420px){.sal-k strong{font-size:21px}}
+</style>
+<section class="sal" id="sal" aria-labelledby="salT">
+  <div class="sal-h"><h2 id="salT">Salaah times today</h2><small id="salD"></small></div>
+  <div class="sal-next" id="salN" role="status" aria-live="polite"></div>
+  <div class="sal-key" id="salK"></div>
+  <div class="sal-rest" id="salR"></div>
+  <div class="sal-rem">
+    <button type="button" id="salB" aria-pressed="false">Remind me: Fajr, Asr, Maghrib</button>
+    <small id="salS">Reminders show 10 minutes before and at the time, while this page is open.</small>
+  </div>
+</section>
+<script>
+(()=>{
+const T={"2026-12-11":[1,"3.29","4.30","4.59","11.48","4.35","6.42"],"2026-12-12":[2,"3.29","4.30","4.59","11.49","4.36","6.43"],"2026-12-13":[3,"3.29","4.30","4.59","11.49","4.36","6.44"],"2026-12-14":[4,"3.30","4.30","5.00","11.50","4.37","6.44"],"2026-12-15":[5,"3.30","4.30","5.00","11.50","4.37","6.45"],"2026-12-16":[6,"3.30","4.30","5.01","11.51","4.38","6.46"],"2026-12-17":[7,"3.30","4.30","5.01","11.51","4.38","6.46"],"2026-12-18":[8,"3.31","4.30","5.01","11.52","4.39","6.47"],"2026-12-19":[9,"3.31","4.30","5.01","11.52","4.39","6.47"],"2026-12-20":[10,"3.31","4.30","5.02","11.53","4.40","6.48"],"2026-12-21":[11,"3.31","4.30","5.02","11.53","4.40","6.49"],"2026-12-22":[12,"3.32","4.30","5.03","11.54","4.41","6.49"],"2026-12-23":[13,"3.32","4.30","5.03","11.54","4.41","6.50"],"2026-12-24":[14,"3.33","4.30","5.04","11.55","4.42","6.50"],"2026-12-25":[15,"3.33","4.30","5.04","11.55","4.42","6.50"],"2026-12-26":[16,"3.34","4.30","5.05","11.56","4.43","6.51"],"2026-12-27":[17,"3.36","4.30","5.06","11.57","4.44","6.52"],"2026-12-28":[18,"3.36","4.30","5.06","11.57","4.44","6.52"],"2026-12-29":[19,"3.37","4.30","5.08","11.59","4.45","6.52"],"2026-12-30":[20,"3.37","4.30","5.08","11.59","4.45","6.53"],"2026-12-31":[21,"3.38","4.30","5.09","11.59","4.46","6.53"],"2027-01-01":[22,"3.40","4.45","5.10","12.00","4.46","6.53"],"2027-01-02":[23,"3.40","4.45","5.10","12.00","4.46","6.53"],"2027-01-03":[24,"3.41","4.45","5.11","12.00","4.47","6.54"],"2027-01-04":[25,"3.41","4.45","5.11","12.00","4.47","6.54"],"2027-01-05":[26,"3.43","4.45","5.12","12.01","4.48","6.54"],"2027-01-06":[27,"3.43","4.45","5.12","12.01","4.48","6.54"],"2027-01-07":[28,"3.44","4.45","5.14","12.02","4.48","6.55"],"2027-01-08":[29,"3.44","4.45","5.14","12.02","4.48","6.55"],"2027-01-09":[30,"3.46","4.45","5.15","12.03","4.49","6.55"]}; /* Rajab 1448 timetable: date -> [rajab day, sehri ends, fajr, sunrise, zawaal, asr sets in, maghrib] */
+const Z=d=>String(d).padStart(2,"0"),key=d=>d.getFullYear()+"-"+Z(d.getMonth()+1)+"-"+Z(d.getDate());
+const at=(d,hm,pm)=>{let[h,m]=hm.split(".").map(Number);if(pm&&h<12)h+=12;const x=new Date(d);x.setHours(h,m,0,0);return x};
+const show=t=>{let[h,m]=[t.getHours(),t.getMinutes()];const ap=h>=12?"pm":"am";h=h%12||12;return h+"."+Z(m)+" "+ap};
+function day(d){const r=T[key(d)];if(!r)return null;const sun=d.getDay()===0;
+ return {rajab:r[0],list:[
+  {n:"Sehri ends",t:at(d,r[1])},{n:"Fajr",t:at(d,r[2]),key:1},{n:"Sunrise",t:at(d,r[3])},{n:"Zawaal",t:at(d,r[4],+r[4].split(".")[0]<11?1:0)},
+  {n:"Zuhr",t:at(d,sun?"12.30":"1.20",1)},{n:"Asr",t:at(d,r[5],1),key:1,sub:"Jamaat 5.30 pm"},{n:"Maghrib",t:at(d,r[6],1),key:1},{n:"Esha",t:at(d,"8.30",1)}]}}
+function upcoming(now){for(let i=0;i<3;i++){const d=new Date(now);d.setDate(d.getDate()+i);const x=day(d);if(!x)continue;for(const p of x.list){if(p.n==="Sehri ends"||p.n==="Sunrise"||p.n==="Zawaal")continue;if(p.t>now)return p}}return null}
+const $=id=>document.getElementById(id);
+function render(){const now=new Date(),x=day(now);
+ if(!x){$("salD").textContent="";$("salN").textContent="The Rajab timetable ended on 9 January. Send the Sha'baan timetable to update this.";$("salK").textContent="";$("salR").textContent="";return}
+ $("salD").textContent=x.rajab+" Rajab 1448 · "+now.toLocaleDateString("en-ZA",{weekday:"long",day:"numeric",month:"long"});
+ const nx=upcoming(now);
+ if(nx){const mins=Math.round((nx.t-now)/60000),h=Math.floor(mins/60),m=mins%60;
+  $("salN").innerHTML="Next: <b>"+nx.n+"</b><span>at "+show(nx.t)+"</span><span>in "+(h?h+" h ":"")+m+" min</span>"}
+ else $("salN").textContent="";
+ $("salK").innerHTML=x.list.filter(p=>p.key).map(p=>'<div class="sal-k'+(nx&&nx.n===p.n&&nx.t.toDateString()===now.toDateString()?" now":"")+'"><small>'+(p.n==="Asr"?"Asr sets in":p.n)+'</small><strong>'+show(p.t)+'</strong>'+(p.sub?'<em>'+p.sub+'</em>':'')+'</div>').join("");
+ $("salR").innerHTML=x.list.filter(p=>!p.key).map(p=>'<span>'+p.n+' <b>'+show(p.t)+'</b></span>').join("");
+}
+/* reminders for Fajr, Asr and Maghrib: 10 minutes before and on time */
+let on=false;try{on=localStorage.getItem("salRemind")==="1"}catch(e){}
+const fired=new Set();
+function alertMe(msg){try{if(window.Notification&&Notification.permission==="granted")new Notification("Salaah reminder",{body:msg,tag:msg})}catch(e){}
+ const a=document.createElement("div");a.className="sal-alert";a.setAttribute("role","alert");a.textContent=msg;const b=document.createElement("button");b.type="button";b.textContent="OK";b.onclick=()=>a.remove();a.appendChild(b);document.body.appendChild(a);setTimeout(()=>a.remove(),120000);
+ try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}}
+function check(){if(!on)return;const now=new Date(),x=day(now);if(!x)return;
+ for(const p of x.list.filter(p=>p.key)){for(const [off,txt] of [[10,"in 10 minutes"],[0,"now"]]){const when=new Date(p.t-off*60000),id=key(now)+p.n+off;
+  if(now>=when&&now-when<5*60000&&!fired.has(id)){fired.add(id);alertMe((p.n==="Asr"?"Asr sets in":p.n)+" "+txt+" ("+show(p.t)+")")}}}}
+function setBtn(){const b=$("salB");b.classList.toggle("on",on);b.setAttribute("aria-pressed",String(on));b.textContent=on?"Reminders on: Fajr, Asr, Maghrib":"Remind me: Fajr, Asr, Maghrib"}
+$("salB").addEventListener("click",async()=>{on=!on;try{localStorage.setItem("salRemind",on?"1":"0")}catch(e){}
+ if(on&&window.Notification&&Notification.permission==="default"){try{await Notification.requestPermission()}catch(e){}}
+ setBtn();check()});
+setBtn();render();check();setInterval(()=>{render();check()},30000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden){render();check()}});
+})();
+</script>
+
+<style>
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 10px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
 .seg button{border:0;background:none;padding:8px 11px;min-height:40px;font-size:14px}
