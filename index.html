@@ -446,9 +446,11 @@ async function openReader(s,c){
     try{await Promise.race([document.fonts.load(FS+'px "KFGQPC Hafs"',"بسم"),new Promise(r=>setTimeout(r,2500))])}catch(e){}
     if(rs!==s)return;
     buildReader(s,q,qe);
+    const sc=$("rdScroll");
+    if(c==null&&POS&&POS.s===s.i&&POS.v>1){const ve=$("rdBody").querySelector('.vs[data-v="'+POS.v+'"]');if(ve){sc.scrollTop=ve.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop-8;markPos(true);return}}
     const tc=c!=null?c:firstUnread(s);
     const el=tc>0?$("rdBody").querySelector('.sec[data-c="'+tc+'"]'):null;
-    const sc=$("rdScroll");sc.scrollTop=el?el.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop-8:0;
+    sc.scrollTop=el?el.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop-8:0;markPos(true);
   }catch(e){$("rdBody").innerHTML='<p class="rd-msg">Couldn\'t load the Quran text. Check your connection and try again.</p>'}
 }
 function buildReader(s,q,qe){
@@ -461,7 +463,7 @@ function buildReader(s,q,qe){
     const hit=sj.filter(v=>v>=a&&v<=b),on=have.has(c);
     h+='<div class="sec'+(on?" on":"")+(hit.length?" sj":"")+'" data-c="'+c+'"><div class="st"><b>'+(ttl?esc(ttl):"Verses "+a+"–"+b)+'</b>'+(ttl?"Verses "+a+"–"+b:(b-a+1)+" verses")+(hit.length?" · ۩ sajdah v"+hit.join(", "):"")+'</div><span class="chip">'+(on?"Read ✓":"")+'</span></div>';
     const endBtn='<div class="secend'+(on?" on":"")+'" data-c="'+c+'"><button type="button" data-c="'+c+'" aria-pressed="'+on+'">'+(on?"Read ✓ (tap to undo)":"Mark verses "+a+"–"+b+" read")+'</button></div>';
-    for(let n=a;n<=b;n++)h+='<div class="vs"><p class="ar" lang="ar" dir="rtl">'+esc(vs[n-1])+' <span class="vn">'+AD(n)+'</span></p>'+(ev?'<p class="en"><b>'+n+'</b>'+esc(ev[n-1])+'</p>':'')+'</div>';
+    for(let n=a;n<=b;n++)h+='<div class="vs" data-v="'+n+'"><p class="ar" lang="ar" dir="rtl">'+esc(vs[n-1])+' <span class="vn">'+AD(n)+'</span></p>'+(ev?'<p class="en"><b>'+n+'</b>'+esc(ev[n-1])+'</p>':'')+'</div>';
     h+=endBtn;
   });
   h+='<p class="rd-src">Arabic text: The Noble Qur\'an Encyclopedia (quranenc.com), set in KFGQPC Uthmanic Script Hafs, © King Fahd Glorious Quran Printing Complex. English: '+(qe?(qe.tr==="pickthall"?'Marmaduke Pickthall, The Meaning of the Glorious Koran (1930), via Tanzil.net.':esc(TRS[qe.tr])+', loaded from alquran.cloud.'):'the translation could not be loaded.')+' Section titles are a reading guide, not official divisions.</p>';
@@ -476,7 +478,7 @@ function renderReaderMeta(){
   document.querySelectorAll("#rdBody .secend").forEach(el=>{const c=+el.dataset.c;if(!CH[s.i][c])return;const on=h.has(c),[a,b]=range(s,c);el.classList.toggle("on",on);const bt=el.querySelector("button");bt.textContent=on?"Read ✓ (tap to undo)":"Mark verses "+a+"–"+b+" read";bt.setAttribute("aria-pressed",on)});
 }
 function closeReader(fromPop){
-  if(!rs)return;const i=rs.i;rs=null;$("rd").hidden=true;document.documentElement.style.overflow="";
+  if(!rs)return;markPos(false);const i=rs.i;rs=null;$("rd").hidden=true;document.documentElement.style.overflow="";
   if(histPushed&&!fromPop){histPushed=false;try{history.back()}catch(e){}}else histPushed=false;
   const b=document.querySelector('.t[data-i="'+i+'"]');if(b)b.focus();
 }
@@ -525,12 +527,22 @@ function fromOld(arr){const o={};if(Array.isArray(arr))for(const n of arr){const
 P=fromV3({"1":[0],"100":[0],"101":[0],"102":[0],"103":[0],"104":[0],"105":[0],"106":[0],"107":[0],"108":[0],"109":[0],"110":[0],"111":[0],"112":[0],"113":[0],"114":[0],"2":[0,1,2,3,4,5,6,7,8,9],"36":[0,1,2,3,4],"49":[0],"60":[0],"61":[0],"62":[0],"63":[0],"64":[0],"65":[0],"66":[0],"67":[0,1],"75":[0,1],"78":[0,1],"79":[0,1,2],"80":[0,1,2],"81":[0,1],"82":[0],"83":[0,1],"84":[0,1],"85":[0,1],"86":[0],"87":[0],"88":[0,1],"89":[0,1],"90":[0],"91":[0],"92":[0,1],"93":[0],"94":[0],"95":[0],"96":[0],"97":[0],"98":[0],"99":[0]});
 try{const v4=localStorage.getItem(KEY);if(v4)P=cleanP(JSON.parse(v4));else{const v3=localStorage.getItem(V3KEY);if(v3)P=fromV3(JSON.parse(v3));else{const v2=localStorage.getItem(V2KEY);if(v2)P=fromV2(JSON.parse(v2));else{const v1=localStorage.getItem(OLDKEY);if(v1)P=fromOld(JSON.parse(v1))}}}}catch(e){}
 setTimeout(()=>{if(SK)pull();else syncMsg("Progress saves in this browser only — open your sync link to link devices.")},50);
+/* reading position: the verse at the top of the reader is saved as you scroll, so you return to the same place */
+let POS=null;try{POS=JSON.parse(localStorage.getItem("khatmPos")||"null")}catch(e){}
+function markPos(openNow){if(!rs)return;const sc=$("rdScroll"),top=sc.getBoundingClientRect().top+70;let v=1;
+  for(const el of $("rdBody").querySelectorAll(".vs")){if(el.getBoundingClientRect().bottom>top){v=+el.dataset.v;break}}
+  POS={s:rs.i,v,open:openNow,t:Date.now()};try{localStorage.setItem("khatmPos",JSON.stringify(POS))}catch(e){}}
+let posT=0;$("rdScroll").addEventListener("scroll",()=>{clearTimeout(posT);posT=setTimeout(()=>markPos(true),250)},{passive:true});
+window.addEventListener("pagehide",()=>{if(rs)markPos(true)});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&rs)markPos(true)});
+const _renderMain=render;render=function(){_renderMain();const nb=$("next");if(POS&&S[POS.s-1]&&!isDone(S[POS.s-1])){nb.textContent="";nb.classList.remove("done");nb.append("Continue: ");const b=document.createElement("b");b.textContent=POS.s+". "+S[POS.s-1].n;nb.append(b," from verse "+POS.v)}};
 const hr=new Date().getHours();
 $("greet").textContent=(hr<12?"Good morning":hr<17?"Good afternoon":"Good evening")+" — Assalamu alaikum";
 render();
 
 $("grid").addEventListener("click",e=>{const b=e.target.closest(".t");if(!b)return;openReader(S[+b.dataset.i-1])});
-$("next").addEventListener("click",()=>{const nx=S.find(s=>!isDone(s));if(nx)openReader(nx,firstUnread(nx))});
+$("next").addEventListener("click",()=>{if(POS&&S[POS.s-1]&&!isDone(S[POS.s-1])){openReader(S[POS.s-1]);return}const nx=S.find(s=>!isDone(s));if(nx)openReader(nx,firstUnread(nx))});
+if(POS&&POS.open&&S[POS.s-1])openReader(S[POS.s-1]);
 $("rdBody").addEventListener("click",e=>{const b=e.target.closest(".secend button");if(!b||!rs)return;const c=+b.dataset.c,h=get(rs);h.has(c)?h.delete(c):h.add(c);if(h.size)P[rs.i]=[...h].sort((x,y)=>x-y);else delete P[rs.i];render();save()});
 $("rdAll").addEventListener("click",()=>{if(!rs||isDone(rs))return;setAll(rs,true);render();save()});
 $("rdBack").addEventListener("click",()=>closeReader(false));
